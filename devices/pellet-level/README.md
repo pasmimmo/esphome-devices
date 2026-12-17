@@ -116,6 +116,9 @@ With `device_name: "pellet-level"` and `friendly_name: "Pellet Level"`, ESPHome 
 
 Ready-to-use Home Assistant automations and a Lovelace card are available in [`examples/home-assistant/`](examples/home-assistant/).
 
+> [!TIP]
+> **Using `smart-display` too?** See the **[Cross-Device Ecosystem Guide](../../docs/en/ecosystem.md)** and [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml) for ready-to-import visual cards + TTS voice alerts when pellet reserve drops.
+
 ---
 
 ## Documentation Index

@@ -1,8 +1,8 @@
-# Integrazione Ecosistema Cross-Device
+# Integrazione Ecosistema Cross-Device (`pellet-level` + `smart-display`)
 
 > **[English](../en/ecosystem.md)** | **Italiano**
 
-La monorepo collega **`pellet-level`** e **`smart-display`** tramite **Home Assistant** per mostrare card visive e pronunciare annunci vocali TTS quando il serbatoio della stufa a pellet entra in riserva o viene rabboccato.
+La monorepo collega **`pellet-level`** e **`smart-display`** tramite **Home Assistant** per trasformare la telemetria del serbatoio pellet in card visive sullo schermo rotondo e annunci vocali TTS nella stanza.
 
 ---
 
@@ -36,4 +36,68 @@ sequenceDiagram
 | Notifica Visiva su Display | `esphome.smart_display_send_notification` | `smart-display` |
 | Annuncio Vocale (TTS) | `media_player.smart_display_speaker` | `smart-display` |
 
-Le automazioni pronte all'uso sono in [`devices/pellet-level/examples/home-assistant/automations.yaml`](../../devices/pellet-level/examples/home-assistant/automations.yaml).
+---
+
+## Scenari Cross-Device Inclusi
+
+Le 4 automazioni pronte all'uso si trovano in [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml):
+
+| Scenario | Trigger | Azione su Smart Display |
+| :--- | :--- | :--- |
+| **Riserva Pellet Bassa** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Card arancione `thermometer` (`120s`) + annuncio vocale TTS (`08:00–22:00`) + push mobile |
+| **Conferma Rabbocco** | `sensor.pellet_level_level > 85%` (1 min, cooldown 2h) | Card verde `sentiment_satisfied` (`30s`) con % e kg aggiornati |
+| **Guasto Ottico Lente** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Card rossa persistente (`timeout: 0`, icona `warning`) + push mobile |
+| **Controllo Serale (17:30)** | `17:30:00` se `sensor.pellet_level_level < 35%` | Card gialla `info` (`60s`) per ricordare il rabbocco prima di sera |
+
+---
+
+## Esempio Rapido Copia & Incolla (YAML)
+
+```yaml
+automation:
+  - id: ecosystem_pellet_low_reserve_smart_display
+    alias: "Ecosystem - Pellet Low Reserve to Smart Display"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.pellet_level_low_reserve
+        from: "off"
+        to: "on"
+        for:
+          minutes: 2
+    actions:
+      - action: esphome.smart_display_send_notification
+        data:
+          message: >
+            Riserva Pellet! Livello al {{ states('sensor.pellet_level_level') }}%
+            ({{ states('sensor.pellet_level_remaining') }} kg residui).
+          icon: "thermometer"
+          text_color: "orange"
+          timeout: 120
+      - condition: time
+        after: "08:00:00"
+        before: "22:00:00"
+      - action: tts.speak
+        target:
+          entity_id: tts.piper
+        data:
+          media_player_entity_id: media_player.smart_display_speaker
+          message: >
+            Attenzione, il serbatoio del pellet è in riserva. Rimangono circa
+            {{ states('sensor.pellet_level_remaining') }} chilogrammi.
+```
+
+---
+
+## Configurazione Senza YAML tramite Blueprint
+
+Se preferisci la UI di Home Assistant, importa [`devices/smart-display/blueprint/smart-display-notification.yaml`](../../devices/smart-display/blueprint/smart-display-notification.yaml) e imposta:
+
+| Campo Blueprint | Valore Consigliato |
+| :--- | :--- |
+| **Trigger Entity** | `binary_sensor.pellet_level_low_reserve` |
+| **To State (optional)** | `on` |
+| **Notification Message** | `Serbatoio pellet in riserva — rabboccare!` |
+| **Icon** | `thermometer` |
+| **Accent Color** | `orange` |
+| **Display Timeout (seconds)** | `120` (oppure `0` per restare visibile fino allo swipe) |

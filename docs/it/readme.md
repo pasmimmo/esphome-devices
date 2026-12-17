@@ -19,6 +19,7 @@ Monorepo unificata **ESPHome** contenente firmware modulari e standalone per dis
 
 * `common/packages/`: configurazioni ESPHome condivise (`base-network.yaml`, `diagnostics.yaml`).
 * `devices/<dispositivo>/`: configurazione modulare, versione standalone auto-generata, esempi Home Assistant, asset e documentazione.
+* `examples/home-assistant/`: automazioni cross-device pronte all'uso (es. [`pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml)).
 * `docs/it/` e `docs/en/`: guide per sviluppo locale, integrazione ecosistema e onboarding nuovi dispositivi.
 * `.dev-tools/`: generatore `sync_standalone.py`, script di verifica locale `check.ps1` e test `pytest`.
 
@@ -27,4 +28,4 @@ Monorepo unificata **ESPHome** contenente firmware modulari e standalone per dis
 ## Approfondimenti in Italiano
 
 * [Guida Sviluppo Locale (`uv`, Python 3.12, ESPHome, `check.ps1`)](development.md)
-* [Integrazione Ecosistema (Pellet Level -> Home Assistant -> Smart Display)](ecosystem.md)
+* [Integrazione Ecosistema (Pellet Level -> Home Assistant -> Smart Display)](ecosystem.md) · [Esempio Automazioni](../../examples/home-assistant/pellet-level-smart-display.yaml)

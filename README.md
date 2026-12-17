@@ -38,7 +38,7 @@ A unified, production-grade **ESPHome** monorepo containing custom smart home de
 
 ## Ecosystem Architecture
 
-The devices work independently or together through **Home Assistant** (see [Ecosystem Integration Guide](docs/en/ecosystem.md)):
+The devices work independently or together through **Home Assistant** — for example, pushing low-pellet reserve alerts and daytime TTS announcements from `pellet-level` directly to `smart-display` (see [Ecosystem Integration Guide](docs/en/ecosystem.md) and [`examples/home-assistant/pellet-level-smart-display.yaml`](examples/home-assistant/pellet-level-smart-display.yaml)):
 
 ```mermaid
 flowchart LR
@@ -59,6 +59,7 @@ esphome-devices/
 ├── devices/
 │   ├── pellet-level/              # Pellet stove hopper ToF monitor (ESP8266)
 │   └── smart-display/             # 1.28" circular LVGL notification & TTS display (ESP32-S3)
+├── examples/home-assistant/       # Cross-device Home Assistant automation examples
 ├── docs/
 │   ├── en/                        # English development, ecosystem & onboarding guides
 │   └── it/                        # Italian documentation mirrors

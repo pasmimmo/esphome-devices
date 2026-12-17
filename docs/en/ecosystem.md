@@ -1,8 +1,8 @@
-# Cross-Device Ecosystem Integration
+# Cross-Device Ecosystem Integration (`pellet-level` + `smart-display`)
 
 > **[Versione Italiana](../it/ecosystem.md)** | **English**
 
-This monorepo connects **`pellet-level`** and **`smart-display`** through **Home Assistant** to provide ambient visual alerts and spoken TTS announcements when your pellet stove hopper needs attention.
+This monorepo connects **`pellet-level`** and **`smart-display`** through **Home Assistant** to turn hopper telemetry into ambient visual cards and spoken TTS voice alerts right where you can see and hear them.
 
 ---
 
@@ -36,4 +36,68 @@ sequenceDiagram
 | Visual Card Notification | `esphome.smart_display_send_notification` | `smart-display` |
 | Spoken Voice Alert (TTS) | `media_player.smart_display_speaker` | `smart-display` |
 
-Ready-to-import automations connecting both devices are provided in [`devices/pellet-level/examples/home-assistant/automations.yaml`](../../devices/pellet-level/examples/home-assistant/automations.yaml).
+---
+
+## Included Cross-Device Scenarios
+
+All four ready-to-import automations live in [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml):
+
+| Scenario | Trigger | Smart Display Output |
+| :--- | :--- | :--- |
+| **Low Pellet Reserve** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Orange `thermometer` card (`120s`) + daytime TTS (`08:00–22:00`) + mobile push |
+| **Automatic Refill Confirmation** | `sensor.pellet_level_level > 85%` (1 min, 2h cooldown) | Green `sentiment_satisfied` card (`30s`) confirming kg & % |
+| **Optical Lens Fault** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Persistent (`timeout: 0`) red `warning` card + mobile push |
+| **Evening Pre-Ignition Check** | `17:30:00` if `sensor.pellet_level_level < 35%` | Yellow `info` reminder card (`60s`) before evening heating |
+
+---
+
+## Quick Copy-Paste YAML Example
+
+```yaml
+automation:
+  - id: ecosystem_pellet_low_reserve_smart_display
+    alias: "Ecosystem - Pellet Low Reserve to Smart Display"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.pellet_level_low_reserve
+        from: "off"
+        to: "on"
+        for:
+          minutes: 2
+    actions:
+      - action: esphome.smart_display_send_notification
+        data:
+          message: >
+            Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
+            ({{ states('sensor.pellet_level_remaining') }} kg remaining).
+          icon: "thermometer"
+          text_color: "orange"
+          timeout: 120
+      - condition: time
+        after: "08:00:00"
+        before: "22:00:00"
+      - action: tts.speak
+        target:
+          entity_id: tts.piper
+        data:
+          media_player_entity_id: media_player.smart_display_speaker
+          message: >
+            Attention, the pellet hopper is in reserve. Approximately
+            {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
+```
+
+---
+
+## Zero-YAML Setup with Blueprint
+
+Prefer configuring via the Home Assistant UI? Import [`devices/smart-display/blueprint/smart-display-notification.yaml`](../../devices/smart-display/blueprint/smart-display-notification.yaml) and fill in:
+
+| Blueprint Field | Recommended Value |
+| :--- | :--- |
+| **Trigger Entity** | `binary_sensor.pellet_level_low_reserve` |
+| **To State (optional)** | `on` |
+| **Notification Message** | `Pellet hopper in reserve — refill soon!` |
+| **Icon** | `thermometer` |
+| **Accent Color** | `orange` |
+| **Display Timeout (seconds)** | `120` (or `0` to stay until swiped away) |

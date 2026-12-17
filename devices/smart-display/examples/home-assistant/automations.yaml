@@ -112,3 +112,38 @@ automation:
           icon: "home"
           text_color: "green"
           timeout: 120
+
+  # ----------------------------------------------------------------------------
+  # 6. Pellet Stove Low Reserve (Cross-Device Integration with pellet-level)
+  #    Full cross-device suite: examples/home-assistant/pellet-level-smart-display.yaml
+  # ----------------------------------------------------------------------------
+  - id: smart_display_pellet_low_reserve
+    alias: "Smart Display - Pellet Stove Low Reserve"
+    description: "Displays an alert card and plays daytime TTS when pellet-level triggers Low Reserve."
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.pellet_level_low_reserve
+        to: "on"
+        for:
+          minutes: 2
+    actions:
+      - action: esphome.smart_display_send_notification
+        data:
+          message: >
+            Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
+            ({{ states('sensor.pellet_level_remaining') }} kg left).
+          icon: "thermometer"
+          text_color: "orange"
+          timeout: 120
+      - condition: time
+        after: "08:00:00"
+        before: "22:00:00"
+      - action: tts.speak
+        target:
+          entity_id: tts.piper
+        data:
+          media_player_entity_id: media_player.smart_display_speaker
+          message: >
+            Attention, pellet hopper is in reserve with
+            {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
