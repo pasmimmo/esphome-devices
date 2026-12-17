@@ -1,20 +1,18 @@
 # ==============================================================================
-# Pellet Level Monitor - Home Assistant Automation Examples
+# Pellet Level Monitor - Home Assistant Basic Automation Examples
 # ==============================================================================
 # Modern Home Assistant 2026.12+ YAML syntax (triggers/conditions/actions)
-# integrating `pellet-level` with:
-# - Smart Display ESP32-S3 (`esphome.smart_display_send_notification` + TTS)
-# - Home Assistant Companion App (`notify.notify`)
-# - Optical lens maintenance & automatic refill detection
+# using built-in Home Assistant notifications (mobile push & persistent alerts).
+# For optional Smart Display integrations, see `examples/better-together/`.
 # ==============================================================================
 
 automation:
   # ----------------------------------------------------------------------------
-  # 1. Low Pellet Reserve Alert (Smart Display UI + TTS + Mobile Push)
+  # 1. Low Pellet Reserve Alert (Mobile Push + Persistent Notification)
   # ----------------------------------------------------------------------------
   - id: pellet_low_reserve_alert
     alias: "Pellet Stove - Low Reserve Alert"
-    description: "Alerts via Smart Display, TTS voice, and smartphone when pellet level hits reserve."
+    description: "Sends a smartphone push and persistent alert when pellet level hits reserve."
     mode: single
     triggers:
       - trigger: state
@@ -24,17 +22,6 @@ automation:
         for:
           minutes: 2
     actions:
-      # 1. Visual alert card on Smart Display ESP32-S3
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
-            ({{ states('sensor.pellet_level_remaining') }} kg remaining).
-          icon: "thermometer"
-          text_color: "orange"
-          timeout: 120
-
-      # 2. Push notification to smartphone
       - action: notify.notify
         data:
           title: "Pellet Stove Reserve Low"
@@ -42,19 +29,13 @@ automation:
             Hopper level is at {{ states('sensor.pellet_level_level') }}%
             (~{{ states('sensor.pellet_level_remaining') }} kg remaining). Please refill soon!
 
-      # 3. Voice announcement on Smart Display speaker (daytime only)
-      # Replace tts.piper with your configured TTS engine entity if different.
-      - condition: time
-        after: "08:00:00"
-        before: "22:00:00"
-      - action: tts.speak
-        target:
-          entity_id: tts.piper
+      - action: persistent_notification.create
         data:
-          media_player_entity_id: media_player.smart_display_speaker
+          notification_id: pellet_low_reserve
+          title: "Pellet Stove Reserve Low"
           message: >
-            Attention, the pellet hopper is in reserve. Approximately
-            {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
+            Hopper level dropped to {{ states('sensor.pellet_level_level') }}%
+            ({{ states('sensor.pellet_level_remaining') }} kg remaining).
 
   # ----------------------------------------------------------------------------
   # 2. Automatic Refill Detection
@@ -80,14 +61,16 @@ automation:
           {{ this.attributes.last_triggered is none
              or (now() - this.attributes.last_triggered) > timedelta(hours=2) }}
     actions:
-      - action: esphome.smart_display_send_notification
+      - action: persistent_notification.dismiss
         data:
+          notification_id: pellet_low_reserve
+
+      - action: notify.notify
+        data:
+          title: "Pellet Hopper Refilled"
           message: >
-            Pellet hopper refilled to {{ states('sensor.pellet_level_level') }}%
+            Hopper refilled to {{ states('sensor.pellet_level_level') }}%
             ({{ states('sensor.pellet_level_remaining') }} kg).
-          icon: "sentiment_satisfied"
-          text_color: "green"
-          timeout: 30
 
   # ----------------------------------------------------------------------------
   # 3. Evening Pre-Ignition Hopper Check (17:30)
@@ -104,14 +87,12 @@ automation:
         entity_id: sensor.pellet_level_level
         below: 35
     actions:
-      - action: esphome.smart_display_send_notification
+      - action: notify.notify
         data:
+          title: "Evening Pellet Check"
           message: >
-            Evening check: pellet level at {{ states('sensor.pellet_level_level') }}%.
-            Refill recommended before tonight.
-          icon: "info"
-          text_color: "yellow"
-          timeout: 60
+            Hopper level is at {{ states('sensor.pellet_level_level') }}%
+            ({{ states('sensor.pellet_level_remaining') }} kg). Refill recommended before tonight.
 
   # ----------------------------------------------------------------------------
   # 4. Optical Sensor Maintenance Alert (Dust on VL53L0X Lens / I2C Timeout)

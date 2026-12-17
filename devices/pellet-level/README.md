@@ -23,12 +23,12 @@ flowchart LR
     TOF["VL53L0X Laser ToF<br>(940nm Optical Ranging)"]
     D1["Wemos D1 Mini<br>(ESP8266 Dual-Stage Filter)"]
     HA["Home Assistant<br>(Dashboard & Automations)"]
-    SD["Smart Display ESP32-S3<br>(Visual Alert & TTS Speaker)"]
+    NOTIF["Alerts & Dashboard<br>(Mobile Push & Lovelace)"]
 
     TOF -->|"I2C @ 100kHz<br>(Raw Distance m)"| D1
     D1 -->|"Native API<br>(Level %, Weight kg, Reserve Alert)"| HA
     HA -->|"Live Calibration<br>(Full/Empty m, Capacity kg)"| D1
-    HA -->|"Low Pellet Alert<br>(Card + Voice TTS)"| SD
+    HA -->|"Low Pellet Alert<br>(Push & Persistent Alerts)"| NOTIF
 ```
 
 ---
@@ -117,7 +117,7 @@ With `device_name: "pellet-level"` and `friendly_name: "Pellet Level"`, ESPHome 
 Ready-to-use Home Assistant automations and a Lovelace card are available in [`examples/home-assistant/`](examples/home-assistant/).
 
 > [!TIP]
-> **Using `smart-display` too?** See the **[Cross-Device Ecosystem Guide](../../docs/en/ecosystem.md)** and [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml) for ready-to-import visual cards + TTS voice alerts when pellet reserve drops.
+> **Better Together:** If you also run `smart-display`, see the optional **[Better Together Guide](../../docs/en/better-together.md)** and [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml) for visual display cards + TTS voice alerts.
 
 ---
 

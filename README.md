@@ -36,9 +36,9 @@ A unified, production-grade **ESPHome** monorepo containing custom smart home de
 
 ---
 
-## Ecosystem Architecture
+## Better Together
 
-The devices work independently or together through **Home Assistant** — for example, pushing low-pellet reserve alerts and daytime TTS announcements from `pellet-level` directly to `smart-display` (see [Ecosystem Integration Guide](docs/en/ecosystem.md) and [`examples/home-assistant/pellet-level-smart-display.yaml`](examples/home-assistant/pellet-level-smart-display.yaml)):
+Each device works **100% independently** with Home Assistant, using its own standalone examples inside `devices/<slug>/examples/`. When paired together, Home Assistant can route events between them — for example, showing low-pellet reserve cards and daytime TTS alerts from `pellet-level` directly on `smart-display` (see the **[Better Together Guide](docs/en/better-together.md)** and [`examples/better-together/pellet-level-smart-display.yaml`](examples/better-together/pellet-level-smart-display.yaml)):
 
 ```mermaid
 flowchart LR
@@ -59,9 +59,9 @@ esphome-devices/
 ├── devices/
 │   ├── pellet-level/              # Pellet stove hopper ToF monitor (ESP8266)
 │   └── smart-display/             # 1.28" circular LVGL notification & TTS display (ESP32-S3)
-├── examples/home-assistant/       # Cross-device Home Assistant automation examples
+├── examples/better-together/      # Optional cross-device Home Assistant automations
 ├── docs/
-│   ├── en/                        # English development, ecosystem & onboarding guides
+│   ├── en/                        # English development, better-together & onboarding guides
 │   └── it/                        # Italian documentation mirrors
 ├── .dev-tools/                    # Standalone YAML generator, check.ps1 & pytest suite
 ├── .github/                       # Matrix CI, Super-Linter, Dependabot, Issue/PR templates

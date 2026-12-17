@@ -1,8 +1,12 @@
 # ==============================================================================
-# Cross-Device Ecosystem: Pellet Level Monitor -> Smart Display (Home Assistant)
+# Better Together: Pellet Level Monitor -> Smart Display (Home Assistant)
 # ==============================================================================
-# Modern Home Assistant 2026.12+ YAML syntax (triggers/conditions/actions)
-# connecting `pellet-level` (ESP8266 + VL53L0X) with `smart-display` (ESP32-S3):
+# Optional cross-device Home Assistant 2026.12+ automations (triggers/conditions/
+# actions) pairing two independent devices from this monorepo:
+#   - `pellet-level` (ESP8266 + VL53L0X)
+#   - `smart-display` (ESP32-S3 + LVGL + Speaker)
+#
+# Scenarios included:
 #   1. Low Pellet Reserve -> Orange display card + smartphone push + daytime TTS
 #   2. Automatic Refill Confirmation -> Green display card after refilling (>85%)
 #   3. Optical Sensor Maintenance -> Persistent red warning card on lens fault
@@ -13,8 +17,8 @@ automation:
   # ----------------------------------------------------------------------------
   # 1. Low Pellet Reserve Alert (Visual Card + Mobile Push + Daytime TTS)
   # ----------------------------------------------------------------------------
-  - id: ecosystem_pellet_low_reserve_smart_display
-    alias: "Ecosystem - Pellet Low Reserve to Smart Display"
+  - id: better_together_pellet_low_reserve_smart_display
+    alias: "Better Together - Pellet Low Reserve to Smart Display"
     description: "Shows an orange alert card, sends a mobile push, and speaks a daytime TTS announcement."
     mode: single
     triggers:
@@ -57,8 +61,8 @@ automation:
   # ----------------------------------------------------------------------------
   # 2. Automatic Refill Confirmation
   # ----------------------------------------------------------------------------
-  - id: ecosystem_pellet_refill_smart_display
-    alias: "Ecosystem - Pellet Refill Confirmation to Smart Display"
+  - id: better_together_pellet_refill_smart_display
+    alias: "Better Together - Pellet Refill Confirmation to Smart Display"
     description: "Confirms hopper refill (>85%) on Smart Display with a 2-hour cooldown guard."
     mode: single
     triggers:
@@ -90,8 +94,8 @@ automation:
   # ----------------------------------------------------------------------------
   # 3. Optical Sensor Maintenance Alert (Persistent Red Card)
   # ----------------------------------------------------------------------------
-  - id: ecosystem_pellet_optical_fault_smart_display
-    alias: "Ecosystem - Pellet Optical Fault to Smart Display"
+  - id: better_together_pellet_optical_fault_smart_display
+    alias: "Better Together - Pellet Optical Fault to Smart Display"
     description: "Displays a persistent warning card on Smart Display when the VL53L0X lens requires cleaning."
     mode: single
     triggers:
@@ -116,8 +120,8 @@ automation:
   # ----------------------------------------------------------------------------
   # 4. Evening Pre-Ignition Check (17:30)
   # ----------------------------------------------------------------------------
-  - id: ecosystem_pellet_evening_check_smart_display
-    alias: "Ecosystem - Evening Pellet Check to Smart Display"
+  - id: better_together_pellet_evening_check_smart_display
+    alias: "Better Together - Evening Pellet Check to Smart Display"
     description: "Reminds at 17:30 if the hopper level is below 35% before evening heating."
     mode: single
     triggers:

@@ -1,8 +1,10 @@
-# Integrazione Ecosistema Cross-Device (`pellet-level` + `smart-display`)
+# Better Together: Integrazioni Multi-Dispositivo
 
-> **[English](../en/ecosystem.md)** | **Italiano**
+> **[English](../en/better-together.md)** | **Italiano**
 
-La monorepo collega **`pellet-level`** e **`smart-display`** tramite **Home Assistant** per trasformare la telemetria del serbatoio pellet in card visive sullo schermo rotondo e annunci vocali TTS nella stanza.
+Ogni dispositivo in **`esphome-devices`** è completamente **autonomo e indipendente** (ogni cartella dispositivo include i propri esempi Home Assistant standalone).
+
+Se però utilizzi **entrambi** i progetti (**`pellet-level`** + **`smart-display`**), puoi collegarli facilmente tramite **Home Assistant** per ricevere card visive sullo schermo rotondo e annunci vocali TTS nella stanza.
 
 ---
 
@@ -40,7 +42,7 @@ sequenceDiagram
 
 ## Scenari Cross-Device Inclusi
 
-Le 4 automazioni pronte all'uso si trovano in [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml):
+Le 4 automazioni pronte all'uso si trovano in [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml):
 
 | Scenario | Trigger | Azione su Smart Display |
 | :--- | :--- | :--- |
@@ -55,8 +57,8 @@ Le 4 automazioni pronte all'uso si trovano in [`examples/home-assistant/pellet-l
 
 ```yaml
 automation:
-  - id: ecosystem_pellet_low_reserve_smart_display
-    alias: "Ecosystem - Pellet Low Reserve to Smart Display"
+  - id: better_together_pellet_low_reserve_smart_display
+    alias: "Better Together - Pellet Low Reserve to Smart Display"
     mode: single
     triggers:
       - trigger: state

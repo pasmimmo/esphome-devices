@@ -114,7 +114,7 @@ Import [`blueprint/smart-display-notification.yaml`](blueprint/smart-display-not
 Ready-to-use examples are in [`examples/home-assistant/`](examples/home-assistant/).
 
 > [!TIP]
-> **Using `pellet-level` too?** See the **[Cross-Device Ecosystem Guide](../../docs/en/ecosystem.md)** and [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml) to display low-pellet reserve cards, refill confirmations, and daytime TTS alerts automatically.
+> **Better Together:** Each device works completely standalone, or you can pair them together — see the optional **[Better Together Guide](../../docs/en/better-together.md)** and [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml) for a multi-device pellet stove alert setup.
 
 ---
 

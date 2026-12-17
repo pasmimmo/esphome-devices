@@ -1,8 +1,10 @@
-# Cross-Device Ecosystem Integration (`pellet-level` + `smart-display`)
+# Better Together: Multi-Device Integrations
 
-> **[Versione Italiana](../it/ecosystem.md)** | **English**
+> **[Versione Italiana](../it/better-together.md)** | **English**
 
-This monorepo connects **`pellet-level`** and **`smart-display`** through **Home Assistant** to turn hopper telemetry into ambient visual cards and spoken TTS voice alerts right where you can see and hear them.
+Every device in **`esphome-devices`** is designed to work **100% standalone** with Home Assistant (each device folder ships its own independent examples).
+
+If you happen to run **both** **`pellet-level`** and **`smart-display`**, you can pair them through **Home Assistant** so hopper telemetry automatically drives visual display cards and spoken TTS announcements.
 
 ---
 
@@ -40,7 +42,7 @@ sequenceDiagram
 
 ## Included Cross-Device Scenarios
 
-All four ready-to-import automations live in [`examples/home-assistant/pellet-level-smart-display.yaml`](../../examples/home-assistant/pellet-level-smart-display.yaml):
+All four ready-to-import automations live in [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml):
 
 | Scenario | Trigger | Smart Display Output |
 | :--- | :--- | :--- |
@@ -55,8 +57,8 @@ All four ready-to-import automations live in [`examples/home-assistant/pellet-le
 
 ```yaml
 automation:
-  - id: ecosystem_pellet_low_reserve_smart_display
-    alias: "Ecosystem - Pellet Low Reserve to Smart Display"
+  - id: better_together_pellet_low_reserve_smart_display
+    alias: "Better Together - Pellet Low Reserve to Smart Display"
     mode: single
     triggers:
       - trigger: state

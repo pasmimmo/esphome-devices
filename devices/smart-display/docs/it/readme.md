@@ -28,4 +28,4 @@ Sostituisce il firmware cloud originale con una soluzione **100% locale e privat
 * [Risoluzione Problemi e FAQ](troubleshooting.md)
 * [Architettura & ADR (Inglese)](../en/architecture-decisions.md)
 * [Blueprint Home Assistant (`blueprint/smart-display-notification.yaml`)](../../blueprint/smart-display-notification.yaml)
-* [Integrazione con Pellet Level (Guida Ecosistema)](../../../../docs/it/ecosystem.md) · [Automazioni Cross-Device](../../../../examples/home-assistant/pellet-level-smart-display.yaml)
+* [Better Together: integrazione opzionale con Pellet Level](../../../../docs/it/better-together.md) · [Esempio Automazioni](../../../../examples/better-together/pellet-level-smart-display.yaml)
