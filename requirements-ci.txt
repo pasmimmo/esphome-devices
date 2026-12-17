@@ -1,0 +1,6 @@
+# CI/CD & Local Validation Dependencies
+esphome>=2026.12.0
+yamllint>=1.35.0
+pyyaml>=6.0.0
+ruff>=0.8.0
+pytest>=8.0.0

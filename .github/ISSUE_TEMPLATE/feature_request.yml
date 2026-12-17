@@ -1,0 +1,30 @@
+name: Feature Request
+description: Suggest a firmware enhancement, new device, or Home Assistant integration improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: device
+    attributes:
+      label: Target Device / Area
+      options:
+        - "pellet-level"
+        - "smart-display"
+        - "common / tooling"
+        - "new device"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: Describe the feature or improvement you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use Case
+      description: How does this improve real-world smart home operation?

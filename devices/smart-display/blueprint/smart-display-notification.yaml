@@ -1,0 +1,82 @@
+blueprint:
+  name: "Smart Display Notification"
+  description: "Send visual notifications and optional audio alerts to your ESP32-S3 Smart Display."
+  domain: automation
+  input:
+    trigger_entity:
+      name: "Trigger Entity"
+      description: "Entity whose state change triggers the notification."
+      selector:
+        entity: {}
+    trigger_to_state:
+      name: "To State (optional)"
+      description: "Target state that triggers the notification (leave empty for any state change)."
+      default: ""
+      selector:
+        text: {}
+    message_text:
+      name: "Notification Message"
+      description: "Text message displayed on the round screen."
+      selector:
+        text: {}
+    icon_selection:
+      name: "Icon"
+      description: "Material Symbol icon displayed on screen."
+      default: "notifications"
+      selector:
+        select:
+          options:
+            - "notifications"
+            - "home"
+            - "warning"
+            - "info"
+            - "thermometer"
+            - "window"
+            - "lightbulb"
+            - "lock"
+            - "lock_open"
+            - "sentiment_satisfied"
+            - "delete"
+    color_selection:
+      name: "Accent Color"
+      default: "white"
+      selector:
+        select:
+          options:
+            - "white"
+            - "cyan"
+            - "green"
+            - "yellow"
+            - "orange"
+            - "red"
+            - "magenta"
+            - "blue"
+    timeout_seconds:
+      name: "Display Timeout (seconds)"
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: "s"
+
+variables:
+  to_state: !input trigger_to_state
+
+triggers:
+  - trigger: state
+    entity_id: !input trigger_entity
+
+conditions:
+  - condition: template
+    value_template: >
+      {% set target = to_state | string | trim %}
+      {{ target == "" or (trigger.to_state is not none and trigger.to_state.state == target) }}
+
+actions:
+  - action: esphome.smart_display_send_notification
+    data:
+      message: !input message_text
+      icon: !input icon_selection
+      text_color: !input color_selection
+      timeout: !input timeout_seconds

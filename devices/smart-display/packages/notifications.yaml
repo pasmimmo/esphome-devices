@@ -1,0 +1,189 @@
+# ==============================================================================
+# NOTIFICATION SYSTEM & LIFO QUEUE
+# ==============================================================================
+# - Action: esphome.<device_name>_send_notification exposed to Home Assistant
+# - Storage: In-memory LIFO queue holding up to 10 recent notifications
+# - Parameters:
+#     - message: notification text string (auto-wrapping)
+#     - icon: icon identifier (warning, info, home, window, thermometer, etc.)
+#     - text_color: hex string (#RRGGBB, 0xRRGGBB, RRGGBB) or color name
+#     - timeout: auto-dismiss duration in seconds (0 = persistent until swipe)
+# ==============================================================================
+
+globals:
+  - id: notif_texts
+    type: std::vector<std::string>
+    restore_value: no
+
+  - id: notif_icons
+    type: std::vector<std::string>
+    restore_value: no
+
+  - id: notif_colors
+    type: std::vector<uint32_t>
+    restore_value: no
+
+  - id: current_notif_idx
+    type: int
+    restore_value: no
+    initial_value: "0"
+
+api:
+  reboot_timeout: 0s
+  actions:
+    - action: send_notification
+      variables:
+        message: string
+        icon: string
+        text_color: string
+        timeout: int
+      then:
+        - lambda: |-
+            std::string color_str(text_color.c_str());
+            uint32_t rgb = 0xFFFFFF; // Default: White
+
+            // Parse color: accepts #RRGGBB, 0xRRGGBB, plain hex RRGGBB, or CSS color names
+            if (!color_str.empty()) {
+              if (color_str[0] == '#') {
+                rgb = strtoul(color_str.c_str() + 1, nullptr, 16) & 0xFFFFFF;
+              } else if (color_str.size() >= 2 && color_str[0] == '0' && (color_str[1] == 'x' || color_str[1] == 'X')) {
+                rgb = strtoul(color_str.c_str() + 2, nullptr, 16) & 0xFFFFFF;
+              } else if (color_str == "red")     rgb = 0xFF0000;
+              else if (color_str == "green")   rgb = 0x00FF00;
+              else if (color_str == "blue")    rgb = 0x3399FF;
+              else if (color_str == "yellow")  rgb = 0xFFFF00;
+              else if (color_str == "orange")  rgb = 0xFF8800;
+              else if (color_str == "cyan")    rgb = 0x00FFFF;
+              else if (color_str == "magenta") rgb = 0xFF00FF;
+              else if (color_str == "black")   rgb = 0x000000;
+              else if (color_str == "white")   rgb = 0xFFFFFF;
+              else {
+                char *end = nullptr;
+                uint32_t parsed = strtoul(color_str.c_str(), &end, 16);
+                if (end != color_str.c_str()) {
+                  rgb = parsed & 0xFFFFFF;
+                }
+              }
+            }
+
+            // LIFO Queue: prepend new notification at index 0
+            id(notif_texts).insert(id(notif_texts).begin(), std::string(message.c_str()));
+            id(notif_icons).insert(id(notif_icons).begin(), std::string(icon.c_str()));
+            id(notif_colors).insert(id(notif_colors).begin(), rgb);
+
+            // Keep maximum 10 notifications in history
+            while (id(notif_texts).size() > 10) {
+              id(notif_texts).pop_back();
+              id(notif_icons).pop_back();
+              id(notif_colors).pop_back();
+            }
+
+            id(current_notif_idx) = 0;
+            if (timeout < 0) timeout = 0;
+
+            ESP_LOGI(
+              "notify",
+              "Notification received: icon=%s timeout=%ds message=%s",
+              icon.c_str(), (int) timeout, message.c_str()
+            );
+
+        - script.stop: notification_timeout
+        - script.execute: show_notification_transition
+        - script.execute: update_badge_ui
+        - light.turn_on:
+            id: display_backlight
+            transition_length: 250ms
+        - script.execute: reset_sleep_timer
+        - if:
+            condition:
+              lambda: 'return timeout > 0;'
+            then:
+              - script.execute:
+                  id: notification_timeout
+                  timeout_sec: !lambda 'return timeout;'
+
+script:
+  # Updates the icon, message text, and counter labels for the active notification
+  - id: update_notification_ui
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: 'return id(notif_texts).empty();'
+          then:
+            - lvgl.label.update:
+                id: notif_icon_label
+                text: ""
+            - lvgl.label.update:
+                id: notif_text_label
+                text: "No notifications"
+                text_color: 0xFFFFFF
+            - lvgl.label.update:
+                id: notif_counter_label
+                text: "0/0"
+          else:
+            - lvgl.label.update:
+                id: notif_icon_label
+                text: !lambda |-
+                  const auto &icon = id(notif_icons)[id(current_notif_idx)];
+                  if (icon == "warning")             return std::string("\uE002");
+                  if (icon == "info")                return std::string("\uE88E");
+                  if (icon == "sentiment_satisfied") return std::string("\uE813");
+                  if (icon == "home")                return std::string("\uE88A");
+                  if (icon == "window")              return std::string("\uF088");
+                  if (icon == "thermometer")         return std::string("\uE846");
+                  if (icon == "lightbulb")           return std::string("\uE90F");
+                  if (icon == "lock")                return std::string("\uE897");
+                  if (icon == "lock_open")           return std::string("\uE898");
+                  if (icon == "notifications")       return std::string("\uE7F4");
+                  if (icon == "delete")              return std::string("\uE872");
+                  return std::string("\uE7F4"); // Fallback: notification bell
+                text_color: !lambda |-
+                  const uint32_t rgb = id(notif_colors)[id(current_notif_idx)];
+                  return Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+
+            - lvgl.label.update:
+                id: notif_text_label
+                text: !lambda 'return id(notif_texts)[id(current_notif_idx)];'
+                text_color: !lambda |-
+                  const uint32_t rgb = id(notif_colors)[id(current_notif_idx)];
+                  return Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+
+            - lvgl.label.update:
+                id: notif_counter_label
+                text: !lambda |-
+                  char buf[32];
+                  snprintf(
+                    buf,
+                    sizeof(buf),
+                    "%d/%d",
+                    id(current_notif_idx) + 1,
+                    (int) id(notif_texts).size()
+                  );
+                  return std::string(buf);
+
+  # Visual white flash transition between notifications (80ms flash effect)
+  - id: show_notification_transition
+    mode: restart
+    then:
+      - lvgl.page.show:
+          id: transition_page
+          animation: NONE
+      - delay: 80ms
+      - script.execute: update_notification_ui
+      - lvgl.page.show:
+          id: notifications_page
+          animation: NONE
+
+  # Auto-dismiss timeout: returns to the clock home page after timeout_sec expires
+  - id: notification_timeout
+    mode: restart
+    parameters:
+      timeout_sec: int
+    then:
+      - delay: !lambda 'return timeout_sec * 1000;'
+      - lvgl.page.show:
+          id: home_page
+          animation: FADE_IN
+          time: 120ms
+      - script.execute: reset_sleep_timer

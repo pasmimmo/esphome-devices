@@ -1,0 +1,62 @@
+# ==============================================================================
+# CORE PLATFORM, PSRAM, TIME & PASSIVE BLE PROXY
+# ==============================================================================
+# Defines the ESP32-S3 MCU architecture, 8MB Octal PSRAM, SNTP clock sync,
+# and passive BLE proxy. Base networking, OTA, and Safe Mode live in
+# `../../common/packages/base-network.yaml`.
+# ==============================================================================
+
+substitutions:
+  device_name: "smart-display"
+  friendly_name: "Smart Display"
+  timezone: "Europe/Rome"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.12.0
+  name_add_mac_suffix: false
+  project:
+    name: "pasmimmo.smart-display"
+    version: "2.0.0"
+  on_boot:
+    priority: -100
+    then:
+      - lvgl.page.show: home_page
+      - light.turn_on:
+          id: display_backlight
+          transition_length: 250ms
+      - script.execute: reset_sleep_timer
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+# 8MB Octal SPI PSRAM running at 80MHz (required for audio buffering and LVGL)
+psram:
+  mode: octal
+  speed: 80MHz
+
+# Synchronize time via SNTP for the standby clock display (event-driven updates)
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: ${timezone}
+    on_time_sync:
+      then:
+        - script.execute: update_clock_ui
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: update_clock_ui
+
+# Passive Bluetooth proxy mode:
+# Active scanning is disabled to preserve RAM and avoid 2.4GHz Wi-Fi / BT
+# coexistence audio stuttering during TTS playback.
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+
+bluetooth_proxy:
+  active: false

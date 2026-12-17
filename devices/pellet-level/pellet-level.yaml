@@ -1,0 +1,40 @@
+# ==============================================================================
+# Pellet Level Monitor (Wemos D1 Mini + VL53L0X ToF)
+# ESPHome Modular Firmware Configuration
+# ==============================================================================
+# Target Hardware: ESP8266 Wemos D1 Mini (4MB Flash)
+# Sensor: VL53L0X Time-of-Flight (ToF) Laser Ranging Module (I2C)
+# Wiring: SDA -> D2 (GPIO4), SCL -> D1 (GPIO5), VCC -> 3.3V, GND -> GND
+# ==============================================================================
+
+substitutions:
+  # Unique device hostname and Home Assistant device/friendly name
+  device_name: "pellet-level"
+  friendly_name: "Pellet Level"
+
+  # Shared networking & diagnostics tuning
+  wifi_power_save_mode: "LIGHT"         # Reduces ESP8266 heat inside sealed IP55 enclosure
+  wifi_signal_update_interval: "60s"
+  logger_level: "INFO"
+
+  # I2C Pinout for Wemos D1 Mini
+  i2c_sda_pin: "D2"
+  i2c_scl_pin: "D1"
+
+  # Sensor polling interval (30s preserves laser diode lifespan and reduces traffic)
+  tof_update_interval: "30s"
+
+  # Default hopper calibration values (can also be adjusted live in Home Assistant)
+  default_min_distance: "0.100"       # Distance in meters when hopper is 100% FULL
+  default_max_distance: "0.202"       # Distance in meters when hopper is 0% EMPTY
+  default_tank_capacity_kg: "15.0"    # Total hopper capacity in kilograms
+  default_low_threshold_pct: "20.0"   # Low pellet reserve alert threshold (%)
+  reserve_hysteresis_pct: "2.0"       # Hysteresis band (%) to prevent reserve alert flapping
+  tof_fault_threshold: "10"           # Consecutive raw NaN readings before raising optical fault
+
+# Modular package imports
+packages:
+  core: !include packages/core.yaml
+  base_network: !include ../../common/packages/base-network.yaml
+  pellet_sensor: !include packages/pellet-sensor.yaml
+  diagnostics: !include ../../common/packages/diagnostics.yaml

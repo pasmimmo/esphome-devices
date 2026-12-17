@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report a firmware, hardware, or Home Assistant integration issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: device
+    attributes:
+      label: Affected Device / Area
+      options:
+        - "pellet-level"
+        - "smart-display"
+        - "common / tooling"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear description of the problem and steps to reproduce.
+    validations:
+      required: true
+
+  - type: input
+    id: esphome_version
+    attributes:
+      label: ESPHome Version
+      placeholder: "e.g. 2026.12.1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: ESPHome Serial / OTA Logs
+      description: Paste relevant log output from the device (remove any secrets!).
+      render: shell

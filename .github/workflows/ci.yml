@@ -1,0 +1,207 @@
+name: ESPHome Monorepo CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Tooling Tests, Ruff, YAML Lint & Standalone Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements-ci.txt"
+
+      - name: Install CI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      - name: Run tooling unit tests (pytest)
+        run: pytest
+
+      - name: Lint Python tooling (ruff)
+        run: ruff check --config .ruff.toml .dev-tools
+
+      - name: Verify standalone YAML parity
+        run: python .dev-tools/sync_standalone.py --all --check
+
+      - name: Lint YAML files (yamllint)
+        run: yamllint -c .yamllint.yml .
+
+  discover:
+    name: Discover Affected Devices
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build.outputs.matrix }}
+      has_devices: ${{ steps.build.outputs.has_devices }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Build device matrix
+        id: build
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python - <<'EOF'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+          import yaml
+
+          manifests = []
+          for path in sorted(Path("devices").glob("*/device.yaml")):
+              data = yaml.safe_load(path.read_text(encoding="utf-8"))
+              manifests.append({
+                  "slug": data["slug"],
+                  "entrypoint": data["entrypoint"],
+                  "standalone": data["standalone"],
+                  "platform": data["platform"],
+              })
+
+          run_all = (
+              os.environ["EVENT_NAME"] == "workflow_dispatch"
+              or os.environ["REF_NAME"] == "main"
+          )
+
+          changed_files = []
+          if not run_all:
+              base = os.environ.get("BASE_SHA") or "HEAD~1"
+              head = os.environ.get("HEAD_SHA") or "HEAD"
+              res = subprocess.run(
+                  ["git", "diff", "--name-only", base, head],
+                  capture_output=True,
+                  text=True,
+              )
+              if res.returncode != 0:
+                  run_all = True
+              else:
+                  changed_files = [line.strip() for line in res.stdout.splitlines() if line.strip()]
+
+          global_prefixes = ("common/", ".dev-tools/", ".github/workflows/ci.yml", "requirements-ci.txt", "pyproject.toml")
+          if any(f.startswith(global_prefixes) for f in changed_files):
+              run_all = True
+
+          if run_all:
+              selected = manifests
+          else:
+              selected = [
+                  m for m in manifests
+                  if any(f.startswith(f"devices/{m['slug']}/") for f in changed_files)
+              ]
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"matrix={json.dumps(selected)}\n")
+              fh.write(f"has_devices={'true' if selected else 'false'}\n")
+          print("Selected devices:", [m["slug"] for m in selected])
+          EOF
+
+  validate:
+    name: Validate (${{ matrix.slug }})
+    needs: [quality, discover]
+    if: needs.discover.outputs.has_devices == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.discover.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements-ci.txt"
+
+      - name: Install CI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      - name: Prepare mock secrets
+        run: |
+          cp secrets.yaml.example secrets.yaml
+          cp secrets.yaml.example "devices/${{ matrix.slug }}/secrets.yaml"
+
+      - name: Validate modular config
+        run: esphome config "devices/${{ matrix.slug }}/${{ matrix.entrypoint }}" > /tmp/modular_resolved.yaml
+
+      - name: Validate standalone config
+        run: esphome config "devices/${{ matrix.slug }}/${{ matrix.standalone }}" > /tmp/standalone_resolved.yaml
+
+      - name: Verify semantic config parity
+        run: python .dev-tools/compare_esphome_config.py /tmp/modular_resolved.yaml /tmp/standalone_resolved.yaml
+
+  compile:
+    name: Compile (${{ matrix.slug }} - ${{ matrix.platform }})
+    needs: [discover, validate]
+    if: always() && needs.validate.result == 'success' && needs.discover.outputs.has_devices == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.discover.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements-ci.txt"
+
+      - name: Cache PlatformIO and ESPHome build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.platformio
+            devices/${{ matrix.slug }}/.esphome
+          key: ${{ runner.os }}-${{ matrix.slug }}-${{ matrix.platform }}-${{ hashFiles('requirements-ci.txt', 'common/packages/*.yaml', format('devices/{0}/packages/*.yaml', matrix.slug)) }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.slug }}-${{ matrix.platform }}-
+
+      - name: Install CI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      - name: Prepare mock secrets
+        run: |
+          cp secrets.yaml.example secrets.yaml
+          cp secrets.yaml.example "devices/${{ matrix.slug }}/secrets.yaml"
+
+      - name: Compile modular firmware
+        run: esphome compile "devices/${{ matrix.slug }}/${{ matrix.entrypoint }}"

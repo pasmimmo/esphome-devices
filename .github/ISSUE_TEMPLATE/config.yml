@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Monorepo Documentation & Device Guides
+    url: https://github.com/pasmimmo/esphome-devices#readme
+    about: Read device quickstarts, wiring pinouts, and ADRs before opening an issue.
+  - name: Home Assistant Community
+    url: https://community.home-assistant.io
+    about: Ask general questions, share automations, and get community feedback.

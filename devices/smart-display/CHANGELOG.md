@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to **Smart Display** (`SP-ESP32-S3-1.28-BOX`) are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.0.0] - 2026-12-17
+
+### Added
+- **Shared Monorepo Networking & Safe Mode (`common/packages/`)**:
+  - Enabled explicit `safe_mode:` recovery (`num_attempts: 10`, `reboot_timeout: 5min`), `wifi.min_auth_mode: WPA2`, fallback Hotspot AP, `captive_portal:`, and `Restart` / `Restart (Safe Mode)` buttons via `common/packages/base-network.yaml` and `common/packages/diagnostics.yaml`.
+- **Automated Standalone Generation (`.dev-tools/sync_standalone.py`)**:
+  - Replaced manual maintenance of `smartdisplay_standalone.yaml` with deterministic generation and CI semantic config parity verification for `smart-display-standalone.yaml`.
+- **Configurable Delete Confirmation Labels (`packages/ui.yaml`)**:
+  - Added `delete_prompt_text`, `delete_cancel_label`, and `delete_confirm_label` substitutions (defaulting to English `"Clear all\nnotifications?"`, `"NO"`, `"YES"`).
+
+### Changed
+- **ESPHome 2026.12+ Baseline & Project Metadata (`packages/core.yaml`)**:
+  - Raised `esphome.min_version` to `2026.12.0` and added `esphome.project` (`name: "pasmimmo.smart-display"`, `version: "2.0.0"`).
+- **Monorepo Consolidation & Modern Entity Naming (`BREAKING`)**:
+  - Migrated into `pasmimmo/esphome-devices` under `devices/smart-display/` using strict `kebab-case`.
+  - Adopted modern ESPHome entity naming without repeating `${friendly_name}` (`light.smart_display_backlight`, `media_player.smart_display_speaker`, `sensor.smart_display_battery`, `esphome.smart_display_send_notification`).
+- **Home Assistant Examples & Blueprint (`examples/home-assistant/`, `blueprint/`)**:
+  - Migrated automations and `smart-display-notification.yaml` blueprint to modern Home Assistant 2026.12+ syntax (`triggers:`, `conditions:`, `actions:`), added missing `delete` icon option, and fixed empty `trigger_to_state` handling.
+- **Production I2C Audio (`packages/audio.yaml`)**:
+  - Disabled boot-time I2C bus scanning (`scan: false`) on `i2c_audio` for faster, cleaner startup.
+
+### Fixed
+- **Debug Page `NaN` Guards (`packages/ui.yaml`)**: Added `isnan(...)` guards before casting `uptime_sensor` and formatting `wifi_signal_db` / `battery_percentage` on `debug_page`.
+- **Verified GPIO Pinout (`docs/en/community/devices-esphome-io-submission.md`)**: Fixed the mismatched SPI, I2C, I2S, Display DC, and Charge Detect pin mappings in the `devices.esphome.io` submission template to match the verified hardware configuration.
+- **Documentation & Comment Alignment**: Fixed `display.yaml` header comment (`80MHz` SPI) and gesture documentation (`0.8s` long press, swipe exit on diagnostics page).
+
+---
+
+## [1.0.0] - 2026-10-21
+
+### Added
+- Initial release of **SmartDisplay** for `SP-ESP32-S3-1.28-BOX` with LVGL 8 circular UI, LIFO 10-card notification carousel, SNTP clock, Home Assistant weather widget, ES8311 I2S TTS speaker with GPIO46 power gating, and passive Bluetooth proxy.

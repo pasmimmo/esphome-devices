@@ -1,0 +1,46 @@
+# ==============================================================================
+# SP-ESP32-S3-1.28-BOX Smart Display
+# ESPHome Modular Firmware Configuration
+# ==============================================================================
+# Target Hardware: ESP32-S3 1.28" Round Display with Touch, Audio & Battery
+# Display: GC9A01A (240x240 circular SPI @ 80MHz)
+# Touch: CST816D (Capacitive I2C)
+# Audio DAC: ES8311 (I2S + I2C control)
+# ==============================================================================
+
+substitutions:
+  # Unique device hostname and Home Assistant device/friendly name
+  device_name: "smart-display"
+  friendly_name: "Smart Display"
+
+  # Shared networking & diagnostics tuning
+  wifi_power_save_mode: "NONE"
+  wifi_signal_update_interval: "30s"
+  logger_level: "INFO"
+
+  # Timezone for SNTP clock synchronization
+  timezone: "Europe/Rome"
+
+  # Home Assistant weather entity for the standby clock page
+  weather_entity: "weather.forecast_home"
+
+  # Inactivity timeout before turning off display backlight when on battery
+  sleep_timeout: "300s"
+
+  # Confirmation modal strings (customizable per language)
+  delete_prompt_text: "Clear all\nnotifications?"
+  delete_cancel_label: "NO"
+  delete_confirm_label: "YES"
+
+# Modular package imports
+packages:
+  core: !include packages/core.yaml
+  base_network: !include ../../common/packages/base-network.yaml
+  display: !include packages/display.yaml
+  audio: !include packages/audio.yaml
+  sensors: !include packages/sensors.yaml
+  diagnostics: !include ../../common/packages/diagnostics.yaml
+  fonts: !include packages/fonts.yaml
+  notifications: !include packages/notifications.yaml
+  weather: !include packages/weather.yaml
+  ui: !include packages/ui.yaml

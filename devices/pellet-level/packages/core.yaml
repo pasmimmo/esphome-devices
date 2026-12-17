@@ -1,0 +1,28 @@
+# ==============================================================================
+# CORE PLATFORM & HOME ASSISTANT NATIVE API
+# ==============================================================================
+# Defines the ESP8266 Wemos D1 Mini architecture, flash persistence, and
+# lightweight Native API. Base networking, OTA, and Safe Mode live in
+# `../../common/packages/base-network.yaml`.
+# ==============================================================================
+
+substitutions:
+  device_name: "pellet-level"
+  friendly_name: "Pellet Level"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.12.0
+  name_add_mac_suffix: false
+  project:
+    name: "pasmimmo.pellet-level"
+    version: "2.0.0"
+
+esp8266:
+  board: d1_mini
+  # Enable flash persistence so runtime calibration parameters (number entities)
+  # survive power cycles and OTA updates.
+  restore_from_flash: true
+
+api:

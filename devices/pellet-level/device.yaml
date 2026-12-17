@@ -1,0 +1,33 @@
+slug: pellet-level
+title: "Pellet Level Monitor (Wemos D1 Mini + VL53L0X ToF)"
+entrypoint: pellet-level.yaml
+standalone: pellet-level-standalone.yaml
+platform: esp8266
+section_groups:
+  - title: null
+    keys:
+      - substitutions
+  - title: "1. CORE, SAFE MODE & NETWORKING"
+    keys:
+      - esphome
+      - esp8266
+      - logger
+      - api
+      - ota
+      - safe_mode
+      - wifi
+      - captive_portal
+  - title: "2. I2C BUS, RUNTIME STATE, SCRIPTS & CALIBRATION"
+    keys:
+      - i2c
+      - globals
+      - script
+      - number
+  - title: "3. SENSORS (ToF, LEVEL %, WEIGHT KG & DIAGNOSTICS)"
+    keys:
+      - sensor
+  - title: "4. BINARY SENSORS, TEXT SENSORS & MAINTENANCE BUTTONS"
+    keys:
+      - binary_sensor
+      - text_sensor
+      - button

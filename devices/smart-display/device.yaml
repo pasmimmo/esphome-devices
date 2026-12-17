@@ -1,0 +1,50 @@
+slug: smart-display
+title: "SP-ESP32-S3-1.28-BOX Smart Display"
+entrypoint: smart-display.yaml
+standalone: smart-display-standalone.yaml
+platform: esp32s3
+section_groups:
+  - title: null
+    keys:
+      - substitutions
+  - title: "1. CORE, PSRAM, NETWORKING & SERVICES"
+    keys:
+      - esphome
+      - esp32
+      - psram
+      - logger
+      - api
+      - ota
+      - safe_mode
+      - wifi
+      - captive_portal
+      - time
+      - esp32_ble_tracker
+      - bluetooth_proxy
+  - title: "2. DISPLAY, TOUCHSCREEN & BACKLIGHT"
+    keys:
+      - spi
+      - i2c
+      - display
+      - touchscreen
+      - output
+      - light
+  - title: "3. AUDIO PIPELINE & MEDIA PLAYER"
+    keys:
+      - audio_dac
+      - i2s_audio
+      - switch
+      - speaker
+      - media_player
+  - title: "4. SENSORS, FONTS & RUNTIME STATE"
+    keys:
+      - sensor
+      - binary_sensor
+      - text_sensor
+      - button
+      - font
+      - globals
+  - title: "5. SCRIPTS & LVGL USER INTERFACE"
+    keys:
+      - script
+      - lvgl

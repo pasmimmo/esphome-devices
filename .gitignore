@@ -1,0 +1,30 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# ESPHome & PlatformIO build artifacts
+.esphome/
+**/.esphome/
+.pio/
+**/.pio/
+build/
+**/build/
+*.bin
+*.elf
+
+# Credentials & local secrets (never commit!)
+secrets.yaml
+**/secrets.yaml
+.env
+.env.*
+
+# Editor & OS metadata
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
