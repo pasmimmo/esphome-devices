@@ -26,4 +26,4 @@ Firmware open-source modulare basato su **ESPHome** per **Wemos D1 Mini (ESP8266
 * [Risoluzione Problemi e Manutenzione](troubleshooting.md)
 * [Architettura & ADR (Inglese)](../en/architecture-decisions.md)
 * [Esempi Home Assistant (`automations.yaml` e `dashboard-card.yaml`)](../../examples/home-assistant/)
-* [Better Together: integrazione opzionale con Smart Display](../../../../docs/it/better-together.md) · [Esempio Automazioni](../../../../examples/better-together/pellet-level-smart-display.yaml)
+* [Better Together: integrazione opzionale con Smart Display](../../../../docs/it/better-together.md) · [Esempi Automazioni](../../../../examples/better-together/)

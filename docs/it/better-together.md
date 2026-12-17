@@ -40,45 +40,48 @@ sequenceDiagram
 
 ---
 
-## Scenari Cross-Device Inclusi
+## Scenari Cross-Device Inclusi (Pronti per Editor UI)
 
-Le 4 automazioni pronte all'uso si trovano in [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml):
+Ogni file in [`examples/better-together/`](../../examples/better-together/) contiene **una singola automazione** pronta da incollare direttamente in Home Assistant (**Impostazioni -> Automazioni e scene -> + Crea automazione -> ⋮ -> Modifica in YAML**):
 
-| Scenario | Trigger | Azione su Smart Display |
-| :--- | :--- | :--- |
-| **Riserva Pellet Bassa** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Card arancione `thermometer` (`120s`) + annuncio vocale TTS (`08:00–22:00`) + push mobile |
-| **Conferma Rabbocco** | `sensor.pellet_level_level > 85%` (1 min, cooldown 2h) | Card verde `sentiment_satisfied` (`30s`) con % e kg aggiornati |
-| **Guasto Ottico Lente** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Card rossa persistente (`timeout: 0`, icona `warning`) + push mobile |
-| **Controllo Serale (17:30)** | `17:30:00` se `sensor.pellet_level_level < 35%` | Card gialla `info` (`60s`) per ricordare il rabbocco prima di sera |
+| Scenario | Trigger | Azione su Smart Display | File |
+| :--- | :--- | :--- | :--- |
+| **Riserva Pellet Bassa** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Card arancione `thermometer` (`120s`) + TTS diurno (`08:00–22:00`) + push mobile | [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml) |
+| **Conferma Rabbocco** | `sensor.pellet_level_level > 85%` (1 min, cooldown 2h) | Card verde `sentiment_satisfied` (`30s`) con % e kg aggiornati | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
+| **Guasto Ottico Lente** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Card rossa persistente (`timeout: 0`, icona `warning`) + push mobile | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
+| **Controllo Serale (17:30)** | `17:30:00` se `sensor.pellet_level_level < 35%` | Card gialla `info` (`60s`) per ricordare il rabbocco prima di sera | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
 
 ---
 
-## Esempio Rapido Copia & Incolla (YAML)
+## Esempio Rapido Copia & Incolla (Editor UI Home Assistant)
+
+Vai su **Impostazioni -> Automazioni e scene -> + Crea automazione -> Crea nuova automazione -> ⋮ (in alto a destra) -> Modifica in YAML**, sostituisci tutto e salva:
 
 ```yaml
-automation:
-  - id: better_together_pellet_low_reserve_smart_display
-    alias: "Better Together - Pellet Low Reserve to Smart Display"
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.pellet_level_low_reserve
-        from: "off"
-        to: "on"
-        for:
-          minutes: 2
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Riserva Pellet! Livello al {{ states('sensor.pellet_level_level') }}%
-            ({{ states('sensor.pellet_level_remaining') }} kg residui).
-          icon: "thermometer"
-          text_color: "orange"
-          timeout: 120
+alias: "Better Together - Pellet Low Reserve to Smart Display"
+description: "Shows an orange alert card, sends a mobile push, and speaks a daytime TTS announcement."
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pellet_level_low_reserve
+    from: "off"
+    to: "on"
+    for:
+      minutes: 2
+conditions: []
+actions:
+  - action: esphome.smart_display_send_notification
+    data:
+      message: >
+        Riserva Pellet! Livello al {{ states('sensor.pellet_level_level') }}%
+        ({{ states('sensor.pellet_level_remaining') }} kg residui).
+      icon: "thermometer"
+      text_color: "orange"
+      timeout: 120
+  - if:
       - condition: time
         after: "08:00:00"
         before: "22:00:00"
+    then:
       - action: tts.speak
         target:
           entity_id: tts.piper
@@ -87,6 +90,7 @@ automation:
           message: >
             Attenzione, il serbatoio del pellet è in riserva. Rimangono circa
             {{ states('sensor.pellet_level_remaining') }} chilogrammi.
+mode: single
 ```
 
 ---

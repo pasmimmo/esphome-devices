@@ -19,7 +19,7 @@ Monorepo unificata **ESPHome** contenente firmware modulari e standalone per dis
 
 * `common/packages/`: configurazioni ESPHome condivise (`base-network.yaml`, `diagnostics.yaml`).
 * `devices/<dispositivo>/`: configurazione modulare, versione standalone auto-generata, esempi Home Assistant, asset e documentazione.
-* `examples/better-together/`: automazioni opzionali multi-dispositivo (es. [`pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml)).
+* `examples/better-together/`: automazioni opzionali multi-dispositivo pronte per l'editor UI di Home Assistant (es. [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml)).
 * `docs/it/` e `docs/en/`: guide per sviluppo locale, sezione *Better Together* e onboarding nuovi dispositivi.
 * `.dev-tools/`: generatore `sync_standalone.py`, script di verifica locale `check.ps1` e test `pytest`.
 
@@ -28,4 +28,4 @@ Monorepo unificata **ESPHome** contenente firmware modulari e standalone per dis
 ## Approfondimenti in Italiano
 
 * [Guida Sviluppo Locale (`uv`, Python 3.12, ESPHome, `check.ps1`)](development.md)
-* [Better Together: Integrazioni Multi-Dispositivo (`pellet-level` -> `smart-display`)](better-together.md) · [Esempio Automazioni](../../examples/better-together/pellet-level-smart-display.yaml)
+* [Better Together: Integrazioni Multi-Dispositivo (`pellet-level` -> `smart-display`)](better-together.md) · [Esempi UI-Ready](../../examples/better-together/)

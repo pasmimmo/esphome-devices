@@ -117,7 +117,7 @@ With `device_name: "pellet-level"` and `friendly_name: "Pellet Level"`, ESPHome 
 Ready-to-use Home Assistant automations and a Lovelace card are available in [`examples/home-assistant/`](examples/home-assistant/).
 
 > [!TIP]
-> **Better Together:** If you also run `smart-display`, see the optional **[Better Together Guide](../../docs/en/better-together.md)** and [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml) for visual display cards + TTS voice alerts.
+> **Better Together:** If you also run `smart-display`, see the optional **[Better Together Guide](../../docs/en/better-together.md)** and [`examples/better-together/`](../../examples/better-together/) for visual display cards + TTS voice alerts.
 
 ---
 

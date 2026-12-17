@@ -40,45 +40,48 @@ sequenceDiagram
 
 ---
 
-## Included Cross-Device Scenarios
+## Included Cross-Device Scenarios (UI-Ready YAML)
 
-All four ready-to-import automations live in [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml):
+Each scenario in [`examples/better-together/`](../../examples/better-together/) is a single standalone automation you can paste directly into Home Assistant (**Settings -> Automations & Scenes -> + Create Automation -> ⋮ -> Edit in YAML**):
 
-| Scenario | Trigger | Smart Display Output |
-| :--- | :--- | :--- |
-| **Low Pellet Reserve** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Orange `thermometer` card (`120s`) + daytime TTS (`08:00–22:00`) + mobile push |
-| **Automatic Refill Confirmation** | `sensor.pellet_level_level > 85%` (1 min, 2h cooldown) | Green `sentiment_satisfied` card (`30s`) confirming kg & % |
-| **Optical Lens Fault** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Persistent (`timeout: 0`) red `warning` card + mobile push |
-| **Evening Pre-Ignition Check** | `17:30:00` if `sensor.pellet_level_level < 35%` | Yellow `info` reminder card (`60s`) before evening heating |
+| Scenario | Trigger | Smart Display Output | File |
+| :--- | :--- | :--- | :--- |
+| **Low Pellet Reserve** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Orange `thermometer` card (`120s`) + daytime TTS (`08:00–22:00`) + mobile push | [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml) |
+| **Automatic Refill Confirmation** | `sensor.pellet_level_level > 85%` (1 min, 2h cooldown) | Green `sentiment_satisfied` card (`30s`) confirming kg & % | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
+| **Optical Lens Fault** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Persistent (`timeout: 0`) red `warning` card + mobile push | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
+| **Evening Pre-Ignition Check** | `17:30:00` if `sensor.pellet_level_level < 35%` | Yellow `info` reminder card (`60s`) before evening heating | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
 
 ---
 
-## Quick Copy-Paste YAML Example
+## Quick Copy-Paste YAML (HA UI Editor Ready)
+
+Open **Settings -> Automations & Scenes -> + Create Automation -> Create new automation -> ⋮ (top right) -> Edit in YAML**, replace everything, and save:
 
 ```yaml
-automation:
-  - id: better_together_pellet_low_reserve_smart_display
-    alias: "Better Together - Pellet Low Reserve to Smart Display"
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.pellet_level_low_reserve
-        from: "off"
-        to: "on"
-        for:
-          minutes: 2
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
-            ({{ states('sensor.pellet_level_remaining') }} kg remaining).
-          icon: "thermometer"
-          text_color: "orange"
-          timeout: 120
+alias: "Better Together - Pellet Low Reserve to Smart Display"
+description: "Shows an orange alert card, sends a mobile push, and speaks a daytime TTS announcement."
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pellet_level_low_reserve
+    from: "off"
+    to: "on"
+    for:
+      minutes: 2
+conditions: []
+actions:
+  - action: esphome.smart_display_send_notification
+    data:
+      message: >
+        Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
+        ({{ states('sensor.pellet_level_remaining') }} kg remaining).
+      icon: "thermometer"
+      text_color: "orange"
+      timeout: 120
+  - if:
       - condition: time
         after: "08:00:00"
         before: "22:00:00"
+    then:
       - action: tts.speak
         target:
           entity_id: tts.piper
@@ -87,6 +90,7 @@ automation:
           message: >
             Attention, the pellet hopper is in reserve. Approximately
             {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
+mode: single
 ```
 
 ---

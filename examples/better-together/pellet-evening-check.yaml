@@ -1,0 +1,26 @@
+# ==============================================================================
+# Better Together: Evening Pre-Ignition Pellet Check -> Smart Display
+# ==============================================================================
+# Paste directly into Home Assistant UI:
+#   Settings -> Automations & Scenes -> + Create Automation -> Edit in YAML
+# ==============================================================================
+
+alias: "Better Together - Evening Pellet Check to Smart Display"
+description: "Reminds at 17:30 if the hopper level is below 35% before evening heating."
+triggers:
+  - trigger: time
+    at: "17:30:00"
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.pellet_level_level
+    below: 35
+actions:
+  - action: esphome.smart_display_send_notification
+    data:
+      message: >
+        Evening check: pellet level at {{ states('sensor.pellet_level_level') }}%.
+        Refill recommended before tonight.
+      icon: "info"
+      text_color: "yellow"
+      timeout: 60
+mode: single

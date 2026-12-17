@@ -38,7 +38,7 @@ A unified, production-grade **ESPHome** monorepo containing custom smart home de
 
 ## Better Together
 
-Each device works **100% independently** with Home Assistant, using its own standalone examples inside `devices/<slug>/examples/`. When paired together, Home Assistant can route events between them — for example, showing low-pellet reserve cards and daytime TTS alerts from `pellet-level` directly on `smart-display` (see the **[Better Together Guide](docs/en/better-together.md)** and [`examples/better-together/pellet-level-smart-display.yaml`](examples/better-together/pellet-level-smart-display.yaml)):
+Each device works **100% independently** with Home Assistant, using its own standalone examples inside `devices/<slug>/examples/`. When paired together, Home Assistant can route events between them — for example, showing low-pellet reserve cards and daytime TTS alerts from `pellet-level` directly on `smart-display` (see the **[Better Together Guide](docs/en/better-together.md)** and [`examples/better-together/`](examples/better-together/)):
 
 ```mermaid
 flowchart LR

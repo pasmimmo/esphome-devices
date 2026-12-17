@@ -114,7 +114,7 @@ Import [`blueprint/smart-display-notification.yaml`](blueprint/smart-display-not
 Ready-to-use examples are in [`examples/home-assistant/`](examples/home-assistant/).
 
 > [!TIP]
-> **Better Together:** Each device works completely standalone, or you can pair them together — see the optional **[Better Together Guide](../../docs/en/better-together.md)** and [`examples/better-together/pellet-level-smart-display.yaml`](../../examples/better-together/pellet-level-smart-display.yaml) for a multi-device pellet stove alert setup.
+> **Better Together:** Each device works completely standalone, or you can pair them together — see the optional **[Better Together Guide](../../docs/en/better-together.md)** and [`examples/better-together/`](../../examples/better-together/) for a multi-device pellet stove alert setup.
 
 ---
 

@@ -1,0 +1,47 @@
+# ==============================================================================
+# Better Together: Low Pellet Reserve Alert -> Smart Display + TTS
+# ==============================================================================
+# Paste directly into Home Assistant UI:
+#   Settings -> Automations & Scenes -> + Create Automation -> Edit in YAML
+# ==============================================================================
+
+alias: "Better Together - Pellet Low Reserve to Smart Display"
+description: "Shows an orange alert card, sends a mobile push, and speaks a daytime TTS announcement."
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pellet_level_low_reserve
+    from: "off"
+    to: "on"
+    for:
+      minutes: 2
+conditions: []
+actions:
+  - action: esphome.smart_display_send_notification
+    data:
+      message: >
+        Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
+        ({{ states('sensor.pellet_level_remaining') }} kg remaining).
+      icon: "thermometer"
+      text_color: "orange"
+      timeout: 120
+  - action: notify.notify
+    data:
+      title: "Pellet Stove Reserve Low"
+      message: >
+        Hopper level is at {{ states('sensor.pellet_level_level') }}%
+        (~{{ states('sensor.pellet_level_remaining') }} kg remaining). Please refill soon!
+  - if:
+      - condition: time
+        after: "08:00:00"
+        before: "22:00:00"
+    then:
+      # Replace tts.piper with your configured TTS engine entity if different.
+      - action: tts.speak
+        target:
+          entity_id: tts.piper
+        data:
+          media_player_entity_id: media_player.smart_display_speaker
+          message: >
+            Attention, the pellet hopper is in reserve. Approximately
+            {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
+mode: single
