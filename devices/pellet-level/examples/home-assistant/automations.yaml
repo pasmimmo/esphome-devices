@@ -30,16 +30,16 @@
       data:
         title: "Pellet Stove Reserve Low"
         message: >
-          Hopper level is at {{ states('sensor.pellet_level_level') }}%
-          (~{{ states('sensor.pellet_level_remaining') }} kg remaining). Please refill soon!
+          Hopper level is at {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          (~{{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg remaining). Please refill soon!
 
     - action: persistent_notification.create
       data:
         notification_id: pellet_low_reserve
         title: "Pellet Stove Reserve Low"
         message: >
-          Hopper level dropped to {{ states('sensor.pellet_level_level') }}%
-          ({{ states('sensor.pellet_level_remaining') }} kg remaining).
+          Hopper level dropped to {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg remaining).
 
 # ------------------------------------------------------------------------------
 # 2. Automatic Refill Detection
@@ -73,8 +73,8 @@
       data:
         title: "Pellet Hopper Refilled"
         message: >
-          Hopper refilled to {{ states('sensor.pellet_level_level') }}%
-          ({{ states('sensor.pellet_level_remaining') }} kg).
+          Hopper refilled to {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg).
 
 # ------------------------------------------------------------------------------
 # 3. Evening Pre-Ignition Hopper Check (17:30)
@@ -95,8 +95,8 @@
       data:
         title: "Evening Pellet Check"
         message: >
-          Hopper level is at {{ states('sensor.pellet_level_level') }}%
-          ({{ states('sensor.pellet_level_remaining') }} kg). Refill recommended before tonight.
+          Hopper level is at {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg). Refill recommended before tonight.
 
 # ------------------------------------------------------------------------------
 # 4. Optical Sensor Maintenance Alert (Dust on VL53L0X Lens / I2C Timeout)

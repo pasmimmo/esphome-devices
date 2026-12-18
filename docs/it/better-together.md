@@ -40,6 +40,9 @@ sequenceDiagram
 | Pagina Widget Dinamica | `esphome.smart_display_update_widget` | `smart-display` |
 | Annuncio Vocale (TTS) | `media_player.smart_display_speaker` | `smart-display` |
 
+> [!NOTE]
+> **Formato ID Entità su Home Assistant 2026.8+:** In base all'impostazione scelta in **Impostazioni -> Sistema -> Formato ID entità**, Home Assistant può generare gli ID nell'ordine `Entità -> Dispositivo` (es. `sensor.level_pellet_level`, `sensor.remaining_pellet_level`, `media_player.speaker_smart_display`) invece di `Dispositivo -> Entità` (`sensor.pellet_level_level`). Adatta gli entity ID nelle automazioni al tuo sistema.
+
 ---
 
 ## Scenari Cross-Device Inclusi (Pronti per Editor UI)
@@ -75,8 +78,8 @@ actions:
   - action: esphome.smart_display_send_notification
     data:
       message: >
-        Riserva Pellet! Livello al {{ states('sensor.pellet_level_level') }}%
-        ({{ states('sensor.pellet_level_remaining') }} kg residui).
+        Riserva Pellet! Livello al {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+        ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg residui).
       timeout: 120
       critical: true
   - if:
@@ -91,7 +94,7 @@ actions:
           media_player_entity_id: media_player.smart_display_speaker
           message: >
             Attenzione, il serbatoio del pellet è in riserva. Rimangono circa
-            {{ states('sensor.pellet_level_remaining') }} chilogrammi.
+            {{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} chilogrammi.
 mode: single
 ```
 

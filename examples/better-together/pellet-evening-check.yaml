@@ -18,7 +18,7 @@ actions:
   - action: esphome.smart_display_send_notification
     data:
       message: >
-        Evening check: pellet level at {{ states('sensor.pellet_level_level') }}%.
+        Evening check: pellet level at {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%.
         Refill recommended before tonight.
       timeout: 60
       critical: false

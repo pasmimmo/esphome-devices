@@ -40,6 +40,9 @@ sequenceDiagram
 | Dynamic Widget Page | `esphome.smart_display_update_widget` | `smart-display` |
 | Spoken Voice Alert (TTS) | `media_player.smart_display_speaker` | `smart-display` |
 
+> [!NOTE]
+> **Home Assistant 2026.8+ Entity ID Format:** Depending on your setting under **Settings -> System -> Entity ID Format**, Home Assistant may generate entity IDs in `Entity -> Device` order (e.g. `sensor.level_pellet_level`, `sensor.remaining_pellet_level`, `media_player.speaker_smart_display`) instead of `Device -> Entity` (`sensor.pellet_level_level`). Adjust the entity IDs in your automations to match your local setup.
+
 ---
 
 ## Included Cross-Device Scenarios (UI-Ready YAML)
@@ -75,8 +78,8 @@ actions:
   - action: esphome.smart_display_send_notification
     data:
       message: >
-        Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
-        ({{ states('sensor.pellet_level_remaining') }} kg remaining).
+        Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+        ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg remaining).
       timeout: 120
       critical: true
   - if:
@@ -91,7 +94,7 @@ actions:
           media_player_entity_id: media_player.smart_display_speaker
           message: >
             Attention, the pellet hopper is in reserve. Approximately
-            {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
+            {{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kilograms remaining.
 mode: single
 ```
 

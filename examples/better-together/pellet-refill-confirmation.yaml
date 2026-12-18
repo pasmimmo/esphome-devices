@@ -27,8 +27,8 @@ actions:
   - action: esphome.smart_display_send_notification
     data:
       message: >
-        Pellet hopper refilled to {{ states('sensor.pellet_level_level') }}%
-        ({{ states('sensor.pellet_level_remaining') }} kg).
+        Pellet hopper refilled to {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+        ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg).
       timeout: 30
       critical: false
 mode: single
