@@ -27,9 +27,8 @@ substitutions:
   # Inactivity timeout before turning off display backlight when on battery
   sleep_timeout: "300s"
 
-  # Do Not Disturb (DND) brightness (0.0 - 1.0) and battery care alert threshold (%)
+  # Do Not Disturb (DND) backlight brightness fraction (0.0 - 1.0)
   dnd_brightness: "0.15"
-  battery_care_threshold: "80"
 
   # Confirmation modal strings (customizable per language)
   delete_prompt_text: "Clear all\nnotifications?"

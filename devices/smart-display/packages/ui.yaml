@@ -12,7 +12,6 @@ substitutions:
   delete_prompt_text: "Clear all\nnotifications?"
   delete_cancel_label: "NO"
   delete_confirm_label: "YES"
-  battery_care_threshold: "80"
 
 lvgl:
   displays:
@@ -104,7 +103,7 @@ lvgl:
             clickable: false
             bg_opa: TRANSP
 
-        # Subtle status cue at bottom of circular dial (80%+ care, LOW BATT, or DND)
+        # Subtle status cue at bottom of circular dial (LOW BATT or DND)
         - label:
             id: home_status_label
             text: ""
@@ -407,19 +406,10 @@ script:
             if (id(notif_texts).empty()) return std::string("");
             return std::string("\uE7F4"); // Small notification bell icon
 
-  # Updates circular battery bezel arc, 80% care flag, and subtle home status cue
+  # Updates circular battery bezel arc and subtle home status cue
   - id: update_battery_ui
     mode: restart
     then:
-      - lambda: |-
-          const float batt = id(battery_percentage).state;
-          const bool charging = id(charging_sensor).state;
-          const float limit = ${battery_care_threshold};
-          const bool care_hit = charging && !isnan(batt) && (batt >= limit);
-          if (!id(battery_charge_limit_reached).has_state() ||
-              id(battery_charge_limit_reached).state != care_hit) {
-            id(battery_charge_limit_reached).publish_state(care_hit);
-          }
       - lvgl.arc.update:
           id: battery_arc
           value: !lambda |-
@@ -432,26 +422,22 @@ script:
             arc_color: !lambda |-
               const float batt = id(battery_percentage).state;
               if (isnan(batt)) return Color(0x44, 0x44, 0x44);
-              const bool charging = id(charging_sensor).state;
-              if (charging && batt >= ${battery_care_threshold}) return Color(0x00, 0xE5, 0xFF); // Cyan: 80%+ care reached
-              if (charging) return Color(0x29, 0x79, 0xFF);                                    // Blue: charging
-              if (batt < 20.0f) return Color(0xFF, 0x17, 0x44);                                // Red: low battery
-              if (batt < 50.0f) return Color(0xFF, 0xB3, 0x00);                                // Amber: medium
-              return Color(0x00, 0xE6, 0x76);                                                  // Green: healthy
+              if (id(charging_sensor).state) return Color(0x29, 0x79, 0xFF); // Blue: charging
+              if (batt < 20.0f) return Color(0xFF, 0x17, 0x44);              // Red: low battery
+              if (batt < 50.0f) return Color(0xFF, 0xB3, 0x00);              // Amber: medium
+              return Color(0x00, 0xE6, 0x76);                                // Green: healthy
       - lvgl.label.update:
           id: home_status_label
           text: !lambda |-
             const float batt = id(battery_percentage).state;
             const bool charging = id(charging_sensor).state;
             if (!isnan(batt) && !charging && batt < 20.0f) return std::string("LOW BATT");
-            if (!isnan(batt) && charging && batt >= ${battery_care_threshold}) return std::string("80%+ CARE");
             if (id(dnd_mode).state) return std::string("DND");
             return std::string("");
           text_color: !lambda |-
             const float batt = id(battery_percentage).state;
             const bool charging = id(charging_sensor).state;
             if (!isnan(batt) && !charging && batt < 20.0f) return Color(0xFF, 0x52, 0x52);
-            if (!isnan(batt) && charging && batt >= ${battery_care_threshold}) return Color(0x00, 0xE5, 0xFF);
             if (id(dnd_mode).state) return Color(0x80, 0xD8, 0xFF);
             return Color(0x88, 0x88, 0x88);
 
