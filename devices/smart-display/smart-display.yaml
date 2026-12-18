@@ -14,7 +14,7 @@ substitutions:
   friendly_name: "Smart Display"
 
   # Shared networking & diagnostics tuning
-  wifi_power_save_mode: "NONE"
+  wifi_power_save_mode: "LIGHT"
   wifi_signal_update_interval: "30s"
   logger_level: "INFO"
 
@@ -26,6 +26,10 @@ substitutions:
 
   # Inactivity timeout before turning off display backlight when on battery
   sleep_timeout: "300s"
+
+  # Do Not Disturb (DND) brightness (0.0 - 1.0) and battery care alert threshold (%)
+  dnd_brightness: "0.15"
+  battery_care_threshold: "80"
 
   # Confirmation modal strings (customizable per language)
   delete_prompt_text: "Clear all\nnotifications?"

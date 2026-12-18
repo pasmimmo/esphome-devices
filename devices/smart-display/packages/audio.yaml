@@ -76,11 +76,19 @@ media_player:
       sample_rate: 24000
       num_channels: 1
 
-    # Dynamic power gating: enables amplifier only during active playback
+    # Dynamic power gating: enables amplifier only during active playback when DND is off
     on_announcement:
-      - switch.turn_on: audio_amp
+      - if:
+          condition:
+            lambda: 'return !id(dnd_mode).state;'
+          then:
+            - switch.turn_on: audio_amp
     on_play:
-      - switch.turn_on: audio_amp
+      - if:
+          condition:
+            lambda: 'return !id(dnd_mode).state;'
+          then:
+            - switch.turn_on: audio_amp
     on_idle:
       - delay: 1000ms
       - switch.turn_off: audio_amp

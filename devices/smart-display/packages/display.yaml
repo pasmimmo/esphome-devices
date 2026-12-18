@@ -8,6 +8,7 @@
 
 substitutions:
   sleep_timeout: "300s"
+  dnd_brightness: "0.15"
 
 spi:
   - id: spi_bus
@@ -70,6 +71,38 @@ light:
         - lvgl.page.show:
             id: home_page
 
+# Do Not Disturb mode: dims active backlight, mutes TTS amplifier, and suppresses
+# non-critical screen wake while still recording incoming alerts in the LIFO queue.
+switch:
+  - platform: template
+    id: dnd_mode
+    name: "Do Not Disturb"
+    icon: "mdi:moon-waning-crescent"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(display_backlight).current_values.is_on();'
+            then:
+              - light.turn_on:
+                  id: display_backlight
+                  brightness: ${dnd_brightness}
+                  transition_length: 300ms
+        - script.execute: update_battery_ui
+    on_turn_off:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(display_backlight).current_values.is_on();'
+            then:
+              - light.turn_on:
+                  id: display_backlight
+                  brightness: 1.0
+                  transition_length: 300ms
+        - script.execute: update_battery_ui
+
 script:
   # Inactivity sleep timer: automatically fades out the screen after sleep_timeout,
   # but ONLY when running on battery power. Keeps screen permanently on while charging.
@@ -114,7 +147,16 @@ script:
                 else:
                   - lvgl.page.show:
                       id: home_page
-                  - light.turn_on:
-                      id: display_backlight
-                      transition_length: 250ms
+                  - if:
+                      condition:
+                        lambda: 'return id(dnd_mode).state;'
+                      then:
+                        - light.turn_on:
+                            id: display_backlight
+                            brightness: ${dnd_brightness}
+                            transition_length: 250ms
+                      else:
+                        - light.turn_on:
+                            id: display_backlight
+                            transition_length: 250ms
                   - script.execute: reset_sleep_timer

@@ -2,17 +2,17 @@
 # LVGL GRAPHICAL USER INTERFACE & PAGES
 # ==============================================================================
 # - Pages:
-#     1. home_page: Standby clock, weather widget, gestures
+#     1. home_page: Standby clock, weather widget, battery bezel arc, gestures
 #     2. notifications_page: Interactive notification cards (LIFO queue)
 #     3. debug_page: System hardware, network, battery & uptime status
 #     4. delete_page: Clear notifications confirmation modal
-#     5. transition_page: White flash visual effect
 # ==============================================================================
 
 substitutions:
   delete_prompt_text: "Clear all\nnotifications?"
   delete_cancel_label: "NO"
   delete_confirm_label: "YES"
+  battery_care_threshold: "80"
 
 lvgl:
   displays:
@@ -37,6 +37,27 @@ lvgl:
       bg_opa: COVER
       scrollable: false
       widgets:
+        # Outer circular bezel ring showing battery level & charging/care status
+        - arc:
+            id: battery_arc
+            align: CENTER
+            width: 234
+            height: 234
+            min_value: 0
+            max_value: 100
+            value: 100
+            start_angle: 0
+            end_angle: 360
+            rotation: 270
+            adjustable: false
+            arc_width: 5
+            arc_color: 0x1A1A1A
+            arc_rounded: true
+            indicator:
+              arc_width: 5
+              arc_color: 0x00E676
+              arc_rounded: true
+
         # Notification Badge (Small icon above the clock when unread notifications exist)
         - label:
             id: notif_badge_label
@@ -83,12 +104,24 @@ lvgl:
             clickable: false
             bg_opa: TRANSP
 
-      # Refresh clock, weather and badge whenever navigating to home
+        # Subtle status cue at bottom of circular dial (80%+ care, LOW BATT, or DND)
+        - label:
+            id: home_status_label
+            text: ""
+            align: CENTER
+            y: 82
+            text_font: font_debug
+            text_color: 0x888888
+            clickable: false
+            bg_opa: TRANSP
+
+      # Refresh clock, weather, badge and battery ring whenever navigating to home
       on_load:
         then:
           - script.execute: update_clock_ui
           - script.execute: update_weather_ui
           - script.execute: update_badge_ui
+          - script.execute: update_battery_ui
 
       # Swipe down from clock: Open notification history
       on_swipe_down:
@@ -352,15 +385,6 @@ lvgl:
         then:
           - script.execute: toggle_display
 
-    # --------------------------------------------------------------------------
-    # 5. WHITE FLASH TRANSITION PAGE
-    # --------------------------------------------------------------------------
-    - id: transition_page
-      bg_color: 0xFFFFFF
-      bg_opa: COVER
-      scrollable: false
-      widgets: []
-
 script:
   # Updates the digital clock on home page (event-driven)
   - id: update_clock_ui
@@ -382,6 +406,54 @@ script:
           text: !lambda |-
             if (id(notif_texts).empty()) return std::string("");
             return std::string("\uE7F4"); // Small notification bell icon
+
+  # Updates circular battery bezel arc, 80% care flag, and subtle home status cue
+  - id: update_battery_ui
+    mode: restart
+    then:
+      - lambda: |-
+          const float batt = id(battery_percentage).state;
+          const bool charging = id(charging_sensor).state;
+          const float limit = ${battery_care_threshold};
+          const bool care_hit = charging && !isnan(batt) && (batt >= limit);
+          if (!id(battery_charge_limit_reached).has_state() ||
+              id(battery_charge_limit_reached).state != care_hit) {
+            id(battery_charge_limit_reached).publish_state(care_hit);
+          }
+      - lvgl.arc.update:
+          id: battery_arc
+          value: !lambda |-
+            const float batt = id(battery_percentage).state;
+            if (isnan(batt)) return 0.0f;
+            if (batt < 0.0f) return 0.0f;
+            if (batt > 100.0f) return 100.0f;
+            return batt;
+          indicator:
+            arc_color: !lambda |-
+              const float batt = id(battery_percentage).state;
+              if (isnan(batt)) return Color(0x44, 0x44, 0x44);
+              const bool charging = id(charging_sensor).state;
+              if (charging && batt >= ${battery_care_threshold}) return Color(0x00, 0xE5, 0xFF); // Cyan: 80%+ care reached
+              if (charging) return Color(0x29, 0x79, 0xFF);                                    // Blue: charging
+              if (batt < 20.0f) return Color(0xFF, 0x17, 0x44);                                // Red: low battery
+              if (batt < 50.0f) return Color(0xFF, 0xB3, 0x00);                                // Amber: medium
+              return Color(0x00, 0xE6, 0x76);                                                  // Green: healthy
+      - lvgl.label.update:
+          id: home_status_label
+          text: !lambda |-
+            const float batt = id(battery_percentage).state;
+            const bool charging = id(charging_sensor).state;
+            if (!isnan(batt) && !charging && batt < 20.0f) return std::string("LOW BATT");
+            if (!isnan(batt) && charging && batt >= ${battery_care_threshold}) return std::string("80%+ CARE");
+            if (id(dnd_mode).state) return std::string("DND");
+            return std::string("");
+          text_color: !lambda |-
+            const float batt = id(battery_percentage).state;
+            const bool charging = id(charging_sensor).state;
+            if (!isnan(batt) && !charging && batt < 20.0f) return Color(0xFF, 0x52, 0x52);
+            if (!isnan(batt) && charging && batt >= ${battery_care_threshold}) return Color(0x00, 0xE5, 0xFF);
+            if (id(dnd_mode).state) return Color(0x80, 0xD8, 0xFF);
+            return Color(0x88, 0x88, 0x88);
 
   # Formats device diagnostics into a clean, centered layout with NaN guards
   - id: update_debug_page

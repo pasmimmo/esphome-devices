@@ -3,10 +3,14 @@
 # ==============================================================================
 # - Battery: ADC voltage divider on GPIO1 (3.3V - 4.2V mapped to 0% - 100%)
 # - Charging: GPIO41 input detecting external USB-C power
+# - Battery Care: Event-driven diagnostic flag when charging >= threshold (80%)
 #
 # Note: Wi-Fi, Uptime, Version, and Restart controls live in
 # `../../common/packages/diagnostics.yaml`.
 # ==============================================================================
+
+substitutions:
+  battery_care_threshold: "80"
 
 sensor:
   # Onboard battery voltage via ADC with 2:1 resistive divider
@@ -31,6 +35,9 @@ sensor:
       - clamp:
           min_value: 0
           max_value: 100
+    on_value:
+      then:
+        - script.execute: update_battery_ui
 
 binary_sensor:
   # High when USB-C charging cable is connected
@@ -44,5 +51,14 @@ binary_sensor:
       - light.turn_on:
           id: display_backlight
           transition_length: 0ms
+      - script.execute: update_battery_ui
     on_release:
       - script.execute: reset_sleep_timer
+      - script.execute: update_battery_ui
+
+  # Event-driven flag raised when charging reaches the battery-care threshold (default 80%)
+  - platform: template
+    id: battery_charge_limit_reached
+    name: "Charge Limit Reached"
+    icon: "mdi:battery-charging-80"
+    entity_category: diagnostic

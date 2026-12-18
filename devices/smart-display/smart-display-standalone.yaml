@@ -13,7 +13,7 @@ substitutions:
   friendly_name: "Smart Display"
 
   # Shared networking & diagnostics tuning
-  wifi_power_save_mode: "NONE"
+  wifi_power_save_mode: "LIGHT"
   wifi_signal_update_interval: "30s"
   logger_level: "INFO"
 
@@ -25,6 +25,10 @@ substitutions:
 
   # Inactivity timeout before turning off display backlight when on battery
   sleep_timeout: "300s"
+
+  # Do Not Disturb (DND) brightness (0.0 - 1.0) and battery care alert threshold (%)
+  dnd_brightness: "0.15"
+  battery_care_threshold: "80"
 
   # Confirmation modal strings (customizable per language)
   delete_prompt_text: "Clear all\nnotifications?"
@@ -123,20 +127,49 @@ api:
               icon.c_str(), (int) timeout, message.c_str()
             );
 
-        - script.stop: notification_timeout
-        - script.execute: show_notification_transition
         - script.execute: update_badge_ui
-        - light.turn_on:
-            id: display_backlight
-            transition_length: 250ms
-        - script.execute: reset_sleep_timer
         - if:
             condition:
-              lambda: 'return timeout > 0;'
+              lambda: 'return !id(dnd_mode).state || std::string(icon.c_str()) == "warning";'
             then:
-              - script.execute:
-                  id: notification_timeout
-                  timeout_sec: !lambda 'return timeout;'
+              - script.stop: notification_timeout
+              - script.execute: show_notification_transition
+              - if:
+                  condition:
+                    lambda: 'return id(dnd_mode).state;'
+                  then:
+                    - light.turn_on:
+                        id: display_backlight
+                        brightness: ${dnd_brightness}
+                        transition_length: 250ms
+                  else:
+                    - light.turn_on:
+                        id: display_backlight
+                        transition_length: 250ms
+              - script.execute: reset_sleep_timer
+              - if:
+                  condition:
+                    lambda: 'return timeout > 0;'
+                  then:
+                    - script.execute:
+                        id: notification_timeout
+                        timeout_sec: !lambda 'return timeout;'
+
+    - action: clear_notifications
+      then:
+        - lambda: |-
+            id(notif_texts).clear();
+            id(notif_icons).clear();
+            id(notif_colors).clear();
+            id(current_notif_idx) = 0;
+            ESP_LOGI("notify", "Notification queue cleared via Home Assistant action");
+        - script.stop: notification_timeout
+        - script.execute: update_notification_ui
+        - script.execute: update_badge_ui
+        - lvgl.page.show:
+            id: home_page
+            animation: FADE_IN
+            time: 180ms
 
 ota:
   - platform: esphome
@@ -273,10 +306,41 @@ i2s_audio:
       number: GPIO45
       ignore_strapping_warning: true
 
+# Do Not Disturb mode: dims active backlight, mutes TTS amplifier, and suppresses
+# non-critical screen wake while still recording incoming alerts in the LIFO queue.
+switch:
+  - platform: template
+    id: dnd_mode
+    name: "Do Not Disturb"
+    icon: "mdi:moon-waning-crescent"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(display_backlight).current_values.is_on();'
+            then:
+              - light.turn_on:
+                  id: display_backlight
+                  brightness: ${dnd_brightness}
+                  transition_length: 300ms
+        - script.execute: update_battery_ui
+    on_turn_off:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(display_backlight).current_values.is_on();'
+            then:
+              - light.turn_on:
+                  id: display_backlight
+                  brightness: 1.0
+                  transition_length: 300ms
+        - script.execute: update_battery_ui
+
 # Amplifier enable pin:
 # Kept internal and managed dynamically by the media player to save battery and
 # eliminate idle background hiss during standby.
-switch:
   - platform: gpio
     id: audio_amp
     name: "Audio Amplifier"
@@ -316,11 +380,19 @@ media_player:
       sample_rate: 24000
       num_channels: 1
 
-    # Dynamic power gating: enables amplifier only during active playback
+    # Dynamic power gating: enables amplifier only during active playback when DND is off
     on_announcement:
-      - switch.turn_on: audio_amp
+      - if:
+          condition:
+            lambda: 'return !id(dnd_mode).state;'
+          then:
+            - switch.turn_on: audio_amp
     on_play:
-      - switch.turn_on: audio_amp
+      - if:
+          condition:
+            lambda: 'return !id(dnd_mode).state;'
+          then:
+            - switch.turn_on: audio_amp
     on_idle:
       - delay: 1000ms
       - switch.turn_off: audio_amp
@@ -351,6 +423,9 @@ sensor:
       - clamp:
           min_value: 0
           max_value: 100
+    on_value:
+      then:
+        - script.execute: update_battery_ui
 
   - platform: wifi_signal
     id: wifi_signal_db
@@ -385,8 +460,17 @@ binary_sensor:
       - light.turn_on:
           id: display_backlight
           transition_length: 0ms
+      - script.execute: update_battery_ui
     on_release:
       - script.execute: reset_sleep_timer
+      - script.execute: update_battery_ui
+
+  # Event-driven flag raised when charging reaches the battery-care threshold (default 80%)
+  - platform: template
+    id: battery_charge_limit_reached
+    name: "Charge Limit Reached"
+    icon: "mdi:battery-charging-80"
+    entity_category: diagnostic
 
 text_sensor:
   - platform: wifi_info
@@ -547,9 +631,18 @@ script:
                 else:
                   - lvgl.page.show:
                       id: home_page
-                  - light.turn_on:
-                      id: display_backlight
-                      transition_length: 250ms
+                  - if:
+                      condition:
+                        lambda: 'return id(dnd_mode).state;'
+                      then:
+                        - light.turn_on:
+                            id: display_backlight
+                            brightness: ${dnd_brightness}
+                            transition_length: 250ms
+                      else:
+                        - light.turn_on:
+                            id: display_backlight
+                            transition_length: 250ms
                   - script.execute: reset_sleep_timer
 
   # Updates the icon, message text, and counter labels for the active notification
@@ -611,18 +704,15 @@ script:
                   );
                   return std::string(buf);
 
-  # Visual white flash transition between notifications (80ms flash effect)
+  # Smooth fade transition when presenting a notification card
   - id: show_notification_transition
     mode: restart
     then:
-      - lvgl.page.show:
-          id: transition_page
-          animation: NONE
-      - delay: 80ms
       - script.execute: update_notification_ui
       - lvgl.page.show:
           id: notifications_page
-          animation: NONE
+          animation: FADE_IN
+          time: 150ms
 
   # Auto-dismiss timeout: returns to the clock home page after timeout_sec expires
   - id: notification_timeout
@@ -697,6 +787,54 @@ script:
           text: !lambda |-
             if (id(notif_texts).empty()) return std::string("");
             return std::string("\uE7F4"); // Small notification bell icon
+
+  # Updates circular battery bezel arc, 80% care flag, and subtle home status cue
+  - id: update_battery_ui
+    mode: restart
+    then:
+      - lambda: |-
+          const float batt = id(battery_percentage).state;
+          const bool charging = id(charging_sensor).state;
+          const float limit = ${battery_care_threshold};
+          const bool care_hit = charging && !isnan(batt) && (batt >= limit);
+          if (!id(battery_charge_limit_reached).has_state() ||
+              id(battery_charge_limit_reached).state != care_hit) {
+            id(battery_charge_limit_reached).publish_state(care_hit);
+          }
+      - lvgl.arc.update:
+          id: battery_arc
+          value: !lambda |-
+            const float batt = id(battery_percentage).state;
+            if (isnan(batt)) return 0.0f;
+            if (batt < 0.0f) return 0.0f;
+            if (batt > 100.0f) return 100.0f;
+            return batt;
+          indicator:
+            arc_color: !lambda |-
+              const float batt = id(battery_percentage).state;
+              if (isnan(batt)) return Color(0x44, 0x44, 0x44);
+              const bool charging = id(charging_sensor).state;
+              if (charging && batt >= ${battery_care_threshold}) return Color(0x00, 0xE5, 0xFF); // Cyan: 80%+ care reached
+              if (charging) return Color(0x29, 0x79, 0xFF);                                    // Blue: charging
+              if (batt < 20.0f) return Color(0xFF, 0x17, 0x44);                                // Red: low battery
+              if (batt < 50.0f) return Color(0xFF, 0xB3, 0x00);                                // Amber: medium
+              return Color(0x00, 0xE6, 0x76);                                                  // Green: healthy
+      - lvgl.label.update:
+          id: home_status_label
+          text: !lambda |-
+            const float batt = id(battery_percentage).state;
+            const bool charging = id(charging_sensor).state;
+            if (!isnan(batt) && !charging && batt < 20.0f) return std::string("LOW BATT");
+            if (!isnan(batt) && charging && batt >= ${battery_care_threshold}) return std::string("80%+ CARE");
+            if (id(dnd_mode).state) return std::string("DND");
+            return std::string("");
+          text_color: !lambda |-
+            const float batt = id(battery_percentage).state;
+            const bool charging = id(charging_sensor).state;
+            if (!isnan(batt) && !charging && batt < 20.0f) return Color(0xFF, 0x52, 0x52);
+            if (!isnan(batt) && charging && batt >= ${battery_care_threshold}) return Color(0x00, 0xE5, 0xFF);
+            if (id(dnd_mode).state) return Color(0x80, 0xD8, 0xFF);
+            return Color(0x88, 0x88, 0x88);
 
   # Formats device diagnostics into a clean, centered layout with NaN guards
   - id: update_debug_page
@@ -783,6 +921,27 @@ lvgl:
       bg_opa: COVER
       scrollable: false
       widgets:
+        # Outer circular bezel ring showing battery level & charging/care status
+        - arc:
+            id: battery_arc
+            align: CENTER
+            width: 234
+            height: 234
+            min_value: 0
+            max_value: 100
+            value: 100
+            start_angle: 0
+            end_angle: 360
+            rotation: 270
+            adjustable: false
+            arc_width: 5
+            arc_color: 0x1A1A1A
+            arc_rounded: true
+            indicator:
+              arc_width: 5
+              arc_color: 0x00E676
+              arc_rounded: true
+
         # Notification Badge (Small icon above the clock when unread notifications exist)
         - label:
             id: notif_badge_label
@@ -829,12 +988,24 @@ lvgl:
             clickable: false
             bg_opa: TRANSP
 
-      # Refresh clock, weather and badge whenever navigating to home
+        # Subtle status cue at bottom of circular dial (80%+ care, LOW BATT, or DND)
+        - label:
+            id: home_status_label
+            text: ""
+            align: CENTER
+            y: 82
+            text_font: font_debug
+            text_color: 0x888888
+            clickable: false
+            bg_opa: TRANSP
+
+      # Refresh clock, weather, badge and battery ring whenever navigating to home
       on_load:
         then:
           - script.execute: update_clock_ui
           - script.execute: update_weather_ui
           - script.execute: update_badge_ui
+          - script.execute: update_battery_ui
 
       # Swipe down from clock: Open notification history
       on_swipe_down:
@@ -1097,12 +1268,3 @@ lvgl:
       on_double_click:
         then:
           - script.execute: toggle_display
-
-    # --------------------------------------------------------------------------
-    # 5. WHITE FLASH TRANSITION PAGE
-    # --------------------------------------------------------------------------
-    - id: transition_page
-      bg_color: 0xFFFFFF
-      bg_opa: COVER
-      scrollable: false
-      widgets: []

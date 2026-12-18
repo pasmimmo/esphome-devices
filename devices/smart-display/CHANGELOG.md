@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Circular Battery Bezel Arc & 80% Care Indicator (`packages/ui.yaml`, `packages/sensors.yaml`)**:
+  - Added full-perimeter LVGL `battery_arc` around `home_page` with color-coded battery and charging states (green/amber/red on battery, blue while charging, cyan at `>= 80%`) plus subtle `home_status_label` cue (`80%+ CARE`, `LOW BATT`, `DND`).
+  - Added diagnostic `binary_sensor: battery_charge_limit_reached` (`Charge Limit Reached`, configurable via `battery_care_threshold`) and smart-plug battery-care automation example [`examples/home-assistant/battery-care-smart-plug.yaml`](examples/home-assistant/battery-care-smart-plug.yaml).
+- **Do Not Disturb (`DND`) Switch (`packages/display.yaml`, `packages/audio.yaml`, `packages/notifications.yaml`)**:
+  - Added `Do Not Disturb` (`dnd_mode`) switch to dim active backlight to `dnd_brightness` (`0.15`), mute `audio_amp` during TTS announcements, and suppress non-critical screen wake while still recording incoming alerts in the LIFO queue (`warning` icons still wake screen at dimmed brightness).
+- **Remote Queue Clearing (`packages/notifications.yaml`)**:
+  - Added Home Assistant API action `clear_notifications` (`esphome.smart_display_clear_notifications`).
+
+### Changed
+- **Wi-Fi / BLE Coexistence (`smart-display.yaml`)**: Switched `wifi_power_save_mode` from `NONE` to `LIGHT` (recommended ESP-IDF baseline with Bluetooth Proxy).
+- **Smooth Notification Transitions (`packages/notifications.yaml`, `packages/ui.yaml`)**: Replaced the blinding white `transition_page` flash with a smooth `FADE_IN` (`150ms`) transition.
+
+---
+
 ## [2.0.0] - 2026-12-17
 
 ### Added

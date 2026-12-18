@@ -16,6 +16,12 @@ Tracks completed milestones, architectural decisions, and pending follow-ups for
 - [x] **Better Together Section & UI-Ready Examples**: Decoupled per-device Home Assistant examples (`automations.yaml` list format without `automation:` package wrapper), split `examples/better-together/` into 4 UI-pasteable single-automation files, and updated `docs/en/better-together.md` and `docs/it/better-together.md`.
 - [x] **Cleanup & Verification**: Removed legacy local source copies and verified all 5 quality gates via `.dev-tools/check.ps1`.
 
+## In Progress (`feat/smart-display-v2.1`)
+
+- [x] **Step 1 — Circular Battery Arc, DND, Clear Action & Smooth Transitions**: Implemented `wifi_power_save_mode: LIGHT`, bezel `battery_arc` + `battery_charge_limit_reached` (80% care), `dnd_mode` switch, `clear_notifications` API action, and smooth `FADE_IN` transitions. Pending hardware flash test by user.
+- [ ] **Step 2 — Dynamic Device Info Widget Page**: Swipe-right `widget_page` + `update_widget` Home Assistant API action.
+- [ ] **Step 3 — Microphone (`GPIO10`), `micro_wake_word` & Assist (Gemini)**: ES8311 mic input + wake word + voice assistant UI ring.
+
 ## Next Steps (Remote GitHub Setup — User Action)
 
 - [ ] Create remote repository `pasmimmo/esphome-devices` on GitHub and push `develop`.
