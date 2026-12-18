@@ -18,7 +18,7 @@ Tracks completed milestones, architectural decisions, and pending follow-ups for
 
 ## In Progress (`feat/smart-display-v2.1`)
 
-- [x] **Step 1 — Circular Battery Arc, DND, Clear Action & Smooth Transitions**: Implemented `wifi_power_save_mode: LIGHT`, bezel `battery_arc`, `dnd_mode` switch, `clear_notifications` API action, and smooth `FADE_IN` transitions. Pending hardware flash test by user.
+- [x] **Step 1 — Circular Battery Arc, DND, Clear Action & Simplified Notifications**: Implemented `wifi_power_save_mode: LIGHT`, bezel `battery_arc`, `dnd_mode` switch, `clear_notifications` API action, smooth `FADE_IN` transitions, and streamlined `send_notification(message, timeout, critical)` (removed 52px icon font and color parser). Pending hardware flash test by user.
 - [ ] **Step 2 — Dynamic Device Info Widget Page**: Swipe-right `widget_page` + `update_widget` Home Assistant API action.
 - [ ] **Step 3 — Microphone (`GPIO10`), `micro_wake_word` & Assist (Gemini)**: ES8311 mic input + wake word + voice assistant UI ring.
 

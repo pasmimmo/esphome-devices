@@ -21,9 +21,8 @@ actions:
       message: >
         Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
         ({{ states('sensor.pellet_level_remaining') }} kg remaining).
-      icon: "thermometer"
-      text_color: "orange"
       timeout: 120
+      critical: true
   - action: notify.notify
     data:
       title: "Pellet Stove Reserve Low"

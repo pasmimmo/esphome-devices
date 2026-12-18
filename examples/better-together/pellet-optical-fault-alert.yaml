@@ -16,9 +16,8 @@ actions:
   - action: esphome.smart_display_send_notification
     data:
       message: "Pellet sensor fault! Clean the VL53L0X optical lens."
-      icon: "warning"
-      text_color: "red"
       timeout: 0
+      critical: true
   - action: notify.notify
     data:
       title: "Pellet Sensor Maintenance Needed"

@@ -36,9 +36,8 @@ In Home Assistant vai in **Strumenti per sviluppatori -> Azioni** ed esegui:
 action: esphome.smart_display_send_notification
 data:
   message: "Lavatrice terminata!"
-  icon: "home"
-  text_color: "cyan"
   timeout: 30
+  critical: false
 ```
 
 ---

@@ -2,12 +2,12 @@
 # Home Assistant Script: Send Notification to Smart Display
 # ==============================================================================
 # Add this to your scripts.yaml in Home Assistant.
-# Exposes a UI form with dropdowns for icons and colors.
+# Exposes a clean UI form with message, timeout, and critical flag.
 # ==============================================================================
 
 smart_display_notify:
   alias: "Smart Display: Send Notification"
-  description: "Sends a formatted notification to the ESP32-S3 Smart Display."
+  description: "Sends a notification card to the ESP32-S3 Smart Display."
   mode: restart
   fields:
     message:
@@ -17,39 +17,6 @@ smart_display_notify:
       example: "Front door opened"
       selector:
         text:
-    icon:
-      name: "Icon"
-      description: "Material Symbol icon identifier"
-      default: "notifications"
-      selector:
-        select:
-          options:
-            - "notifications"
-            - "home"
-            - "warning"
-            - "info"
-            - "thermometer"
-            - "window"
-            - "lightbulb"
-            - "lock"
-            - "lock_open"
-            - "sentiment_satisfied"
-            - "delete"
-    text_color:
-      name: "Color"
-      description: "Color name or Hex (#RRGGBB)"
-      default: "white"
-      selector:
-        select:
-          options:
-            - "white"
-            - "cyan"
-            - "green"
-            - "yellow"
-            - "orange"
-            - "red"
-            - "magenta"
-            - "blue"
     timeout:
       name: "Timeout (seconds)"
       description: "Auto dismiss duration in seconds (0 = stays until user swipes)"
@@ -59,10 +26,15 @@ smart_display_notify:
           min: 0
           max: 600
           unit_of_measurement: "s"
+    critical:
+      name: "Critical"
+      description: "Highlight in red and bypass Do Not Disturb"
+      default: false
+      selector:
+        boolean:
   sequence:
     - action: esphome.smart_display_send_notification
       data:
         message: "{{ message }}"
-        icon: "{{ icon }}"
-        text_color: "{{ text_color }}"
         timeout: "{{ timeout }}"
+        critical: "{{ critical }}"

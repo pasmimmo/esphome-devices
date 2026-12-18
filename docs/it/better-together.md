@@ -46,10 +46,10 @@ Ogni file in [`examples/better-together/`](../../examples/better-together/) cont
 
 | Scenario | Trigger | Azione su Smart Display | File |
 | :--- | :--- | :--- | :--- |
-| **Riserva Pellet Bassa** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Card arancione `thermometer` (`120s`) + TTS diurno (`08:00–22:00`) + push mobile | [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml) |
-| **Conferma Rabbocco** | `sensor.pellet_level_level > 85%` (1 min, cooldown 2h) | Card verde `sentiment_satisfied` (`30s`) con % e kg aggiornati | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
-| **Guasto Ottico Lente** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Card rossa persistente (`timeout: 0`, icona `warning`) + push mobile | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
-| **Controllo Serale (17:30)** | `17:30:00` se `sensor.pellet_level_level < 35%` | Card gialla `info` (`60s`) per ricordare il rabbocco prima di sera | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
+| **Riserva Pellet Bassa** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Card critica rossa (`120s`) + TTS diurno (`08:00–22:00`) + push mobile | [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml) |
+| **Conferma Rabbocco** | `sensor.pellet_level_level > 85%` (1 min, cooldown 2h) | Card conferma (`30s`) con % e kg aggiornati | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
+| **Guasto Ottico Lente** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Card critica persistente (`timeout: 0`) + push mobile | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
+| **Controllo Serale (17:30)** | `17:30:00` se `sensor.pellet_level_level < 35%` | Card promemoria (`60s`) per ricordare il rabbocco prima di sera | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
 
 ---
 
@@ -59,7 +59,7 @@ Vai su **Impostazioni -> Automazioni e scene -> + Crea automazione -> Crea nuova
 
 ```yaml
 alias: "Better Together - Pellet Low Reserve to Smart Display"
-description: "Shows an orange alert card, sends a mobile push, and speaks a daytime TTS announcement."
+description: "Shows a critical alert card, sends a mobile push, and speaks a daytime TTS announcement."
 triggers:
   - trigger: state
     entity_id: binary_sensor.pellet_level_low_reserve
@@ -74,9 +74,8 @@ actions:
       message: >
         Riserva Pellet! Livello al {{ states('sensor.pellet_level_level') }}%
         ({{ states('sensor.pellet_level_remaining') }} kg residui).
-      icon: "thermometer"
-      text_color: "orange"
       timeout: 120
+      critical: true
   - if:
       - condition: time
         after: "08:00:00"
@@ -104,6 +103,5 @@ Se preferisci la UI di Home Assistant, importa [`devices/smart-display/blueprint
 | **Trigger Entity** | `binary_sensor.pellet_level_low_reserve` |
 | **To State (optional)** | `on` |
 | **Notification Message** | `Serbatoio pellet in riserva — rabboccare!` |
-| **Icon** | `thermometer` |
-| **Accent Color** | `orange` |
 | **Display Timeout (seconds)** | `120` (oppure `0` per restare visibile fino allo swipe) |
+| **Critical Alert** | `true` (evidenzia in rosso e risveglia anche in DND) |

@@ -54,7 +54,7 @@ Drive `GPIO46` (`audio_amp`, internal GPIO switch) HIGH only during `on_announce
 **Accepted** (`packages/notifications.yaml`, `packages/ui.yaml`)
 
 ### Decision
-Maintain a bounded 10-slot LIFO queue (`notif_texts`, `notif_icons`, `notif_colors`) so critical new alerts (doorbell, leaks, pellet stove reserve) appear immediately at index `0`, waking the screen and arming an optional auto-dismiss timeout.
+Maintain a bounded 10-slot LIFO queue (`notif_texts`, `notif_critical`) so critical new alerts (doorbell, leaks, pellet stove reserve) appear immediately at index `0`, waking the screen and arming an optional auto-dismiss timeout.
 
 ---
 

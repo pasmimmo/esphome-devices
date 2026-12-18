@@ -50,9 +50,8 @@ In Home Assistant, go to **Developer Tools** -> **Actions** and run:
 action: esphome.smart_display_send_notification
 data:
   message: "Washing machine cycle finished!"
-  icon: "home"
-  text_color: "cyan"
   timeout: 30
+  critical: false
 ```
 
 > [!TIP]

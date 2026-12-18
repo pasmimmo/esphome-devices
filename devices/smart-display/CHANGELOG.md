@@ -12,11 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Circular Battery Bezel Arc (`packages/ui.yaml`, `packages/sensors.yaml`)**:
   - Added full-perimeter LVGL `battery_arc` around `home_page` with color-coded battery and charging states (green/amber/red on battery, blue while charging) plus subtle `home_status_label` cue (`LOW BATT`, `DND`).
 - **Do Not Disturb (`DND`) Switch (`packages/display.yaml`, `packages/audio.yaml`, `packages/notifications.yaml`)**:
-  - Added `Do Not Disturb` (`dnd_mode`) switch to dim active backlight to `dnd_brightness` (`0.15`), mute `audio_amp` during TTS announcements, and suppress non-critical screen wake while still recording incoming alerts in the LIFO queue (`warning` icons still wake screen at dimmed brightness).
+  - Added `Do Not Disturb` (`dnd_mode`) switch to dim active backlight to `dnd_brightness` (`0.15`), mute `audio_amp` during TTS announcements, and suppress non-critical screen wake while still recording incoming alerts in the LIFO queue (`critical: true` alerts still wake screen at dimmed brightness).
 - **Remote Queue Clearing (`packages/notifications.yaml`)**:
   - Added Home Assistant API action `clear_notifications` (`esphome.smart_display_clear_notifications`).
 
 ### Changed
+- **Simplified Notification API (`BREAKING` — `packages/notifications.yaml`, `packages/ui.yaml`, `packages/fonts.yaml`)**:
+  - Removed the 52px `font_icon` glyph set, `notif_icons` / `notif_colors` vectors, and CSS/hex color parser; replaced `send_notification(message, icon, text_color, timeout)` with lightweight `send_notification(message, timeout, critical)` (`critical: true` highlights text in coral red and wakes during DND) and centered `notif_text_label` for cleaner readability.
+  - Updated `blueprint/smart-display-notification.yaml`, `examples/home-assistant/`, and `examples/better-together/` to match.
 - **Wi-Fi / BLE Coexistence (`smart-display.yaml`)**: Switched `wifi_power_save_mode` from `NONE` to `LIGHT` (recommended ESP-IDF baseline with Bluetooth Proxy).
 - **Smooth Notification Transitions (`packages/notifications.yaml`, `packages/ui.yaml`)**: Replaced the blinding white `transition_page` flash with a smooth `FADE_IN` (`150ms`) transition.
 

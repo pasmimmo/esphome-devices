@@ -29,7 +29,6 @@ actions:
       message: >
         Pellet hopper refilled to {{ states('sensor.pellet_level_level') }}%
         ({{ states('sensor.pellet_level_remaining') }} kg).
-      icon: "sentiment_satisfied"
-      text_color: "green"
       timeout: 30
+      critical: false
 mode: single

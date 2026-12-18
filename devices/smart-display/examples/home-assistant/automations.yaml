@@ -25,9 +25,8 @@
     - action: esphome.smart_display_send_notification
       data:
         message: "Someone is at the front door!"
-        icon: "home"
-        text_color: "cyan"
         timeout: 45
+        critical: false
     - action: tts.speak
       target:
         entity_id: tts.piper
@@ -50,9 +49,8 @@
     - action: esphome.smart_display_send_notification
       data:
         message: "Washing machine cycle finished! Empty the drum."
-        icon: "sentiment_satisfied"
-        text_color: "green"
         timeout: 60
+        critical: false
 
 # ------------------------------------------------------------------------------
 # 3. High Temperature / Thermostat Warning
@@ -69,9 +67,8 @@
     - action: esphome.smart_display_send_notification
       data:
         message: "Living Room is very hot (above 28°C)!"
-        icon: "thermometer"
-        text_color: "red"
         timeout: 120
+        critical: true
 
 # ------------------------------------------------------------------------------
 # 4. Window Left Open When Rain Starts
@@ -92,9 +89,8 @@
     - action: esphome.smart_display_send_notification
       data:
         message: "It started raining and the bedroom window is OPEN!"
-        icon: "window"
-        text_color: "orange"
         timeout: 90
+        critical: true
 
 # ------------------------------------------------------------------------------
 # 5. Houseplant Needs Water (Xiaomi Mi Flora via Passive BLE Proxy)
@@ -113,6 +109,5 @@
         message: >
           Your Monstera needs water! Soil moisture is at
           {{ states('sensor.monstera_soil_moisture') }}%.
-        icon: "home"
-        text_color: "green"
         timeout: 120
+        critical: false

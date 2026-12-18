@@ -153,7 +153,7 @@ lvgl:
           - script.execute: reset_sleep_timer
 
     # --------------------------------------------------------------------------
-    # 2. NOTIFICATIONS PAGE (Icon, Message, and Position Counter)
+    # 2. NOTIFICATIONS PAGE (Message and Position Counter)
     # --------------------------------------------------------------------------
     - id: notifications_page
       bg_color: 0x000000
@@ -161,25 +161,12 @@ lvgl:
       scrollable: false
       widgets:
         - label:
-            id: notif_icon_label
-            text: ""
-            align: TOP_MID
-            y: 10
-            width: 80
-            height: 58
-            text_align: CENTER
-            text_font: font_icon
-            text_color: 0xFFFFFF
-            clickable: false
-            bg_opa: TRANSP
-
-        - label:
             id: notif_text_label
             text: "No notifications"
             align: CENTER
-            y: 18
-            width: 210
-            height: 128
+            y: -6
+            width: 204
+            height: 160
             long_mode: WRAP
             text_align: CENTER
             text_font: font_text
@@ -368,8 +355,7 @@ lvgl:
             on_click:
               - lambda: |-
                   id(notif_texts).clear();
-                  id(notif_icons).clear();
-                  id(notif_colors).clear();
+                  id(notif_critical).clear();
                   id(current_notif_idx) = 0;
               - script.stop: notification_timeout
               - script.execute: update_badge_ui

@@ -46,10 +46,10 @@ Each scenario in [`examples/better-together/`](../../examples/better-together/) 
 
 | Scenario | Trigger | Smart Display Output | File |
 | :--- | :--- | :--- | :--- |
-| **Low Pellet Reserve** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Orange `thermometer` card (`120s`) + daytime TTS (`08:00–22:00`) + mobile push | [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml) |
-| **Automatic Refill Confirmation** | `sensor.pellet_level_level > 85%` (1 min, 2h cooldown) | Green `sentiment_satisfied` card (`30s`) confirming kg & % | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
-| **Optical Lens Fault** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Persistent (`timeout: 0`) red `warning` card + mobile push | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
-| **Evening Pre-Ignition Check** | `17:30:00` if `sensor.pellet_level_level < 35%` | Yellow `info` reminder card (`60s`) before evening heating | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
+| **Low Pellet Reserve** | `binary_sensor.pellet_level_low_reserve` `off -> on` (2 min) | Critical coral-red alert card (`120s`) + daytime TTS (`08:00–22:00`) + mobile push | [`pellet-low-reserve-alert.yaml`](../../examples/better-together/pellet-low-reserve-alert.yaml) |
+| **Automatic Refill Confirmation** | `sensor.pellet_level_level > 85%` (1 min, 2h cooldown) | Confirmation card (`30s`) confirming kg & % | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
+| **Optical Lens Fault** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Persistent (`timeout: 0`) critical card + mobile push | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
+| **Evening Pre-Ignition Check** | `17:30:00` if `sensor.pellet_level_level < 35%` | Reminder card (`60s`) before evening heating | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
 
 ---
 
@@ -59,7 +59,7 @@ Open **Settings -> Automations & Scenes -> + Create Automation -> Create new aut
 
 ```yaml
 alias: "Better Together - Pellet Low Reserve to Smart Display"
-description: "Shows an orange alert card, sends a mobile push, and speaks a daytime TTS announcement."
+description: "Shows a critical alert card, sends a mobile push, and speaks a daytime TTS announcement."
 triggers:
   - trigger: state
     entity_id: binary_sensor.pellet_level_low_reserve
@@ -74,9 +74,8 @@ actions:
       message: >
         Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
         ({{ states('sensor.pellet_level_remaining') }} kg remaining).
-      icon: "thermometer"
-      text_color: "orange"
       timeout: 120
+      critical: true
   - if:
       - condition: time
         after: "08:00:00"
@@ -104,6 +103,5 @@ Prefer configuring via the Home Assistant UI? Import [`devices/smart-display/blu
 | **Trigger Entity** | `binary_sensor.pellet_level_low_reserve` |
 | **To State (optional)** | `on` |
 | **Notification Message** | `Pellet hopper in reserve — refill soon!` |
-| **Icon** | `thermometer` |
-| **Accent Color** | `orange` |
 | **Display Timeout (seconds)** | `120` (or `0` to stay until swiped away) |
+| **Critical Alert** | `true` (highlights in red and wakes screen during DND) |

@@ -20,7 +20,6 @@ actions:
       message: >
         Evening check: pellet level at {{ states('sensor.pellet_level_level') }}%.
         Refill recommended before tonight.
-      icon: "info"
-      text_color: "yellow"
       timeout: 60
+      critical: false
 mode: single

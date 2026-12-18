@@ -55,7 +55,7 @@ flowchart LR
 ## Key Features
 
 * **Smooth Circular UI (LVGL 8)**: Built for the 240x240 GC9A01A round IPS display over 80 MHz SPI with SRAM-resident draw buffers.
-* **LIFO 10-Item Notification Queue**: Stores up to 10 notifications in an interactive card carousel with Material Symbols icons and configurable text colors.
+* **LIFO 10-Item Notification Queue**: Stores up to 10 notifications in a centered carousel with `critical` highlight support and remote `clear_notifications`.
 * **Voice Announcements (TTS & Media Player)**: Built-in ES8311 DAC + I2S speaker integrated with Home Assistant's `announcement_pipeline`.
 * **Standby Clock + Live Weather**: Event-driven SNTP digital clock + live outdoor weather icon and temperature from Home Assistant.
 * **Unread Notification Badge**: Subtle amber bell indicator above the clock while notifications remain in the queue.
@@ -83,18 +83,16 @@ See the **[3-Step Quickstart Guide](docs/en/quickstart.md)** (or **[Guida Rapida
 
 ## Home Assistant Integration
 
-### 1. Sending a Notification
+### 1. Sending & Clearing Notifications
 ```yaml
 action: esphome.smart_display_send_notification
 data:
   message: "Front door was unlocked!"
-  icon: "lock_open"
-  text_color: "orange"
   timeout: 30
+  critical: false
 ```
 
-Supported icons: `notifications`, `warning`, `info`, `home`, `thermometer`, `window`, `lightbulb`, `lock`, `lock_open`, `sentiment_satisfied`, `delete`.
-Supported colors: `white`, `cyan`, `green`, `yellow`, `orange`, `red`, `magenta`, `blue`, or hex (`#FF9900`, `0xFF9900`, `FF9900`).
+Set `critical: true` to highlight the message in coral red and wake the screen even when **Do Not Disturb** is enabled. To clear all queued notifications remotely, call `esphome.smart_display_clear_notifications`.
 
 ### 2. Playing TTS Voice Announcements
 ```yaml
