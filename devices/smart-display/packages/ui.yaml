@@ -13,13 +13,25 @@ substitutions:
   delete_cancel_label: "NO"
   delete_confirm_label: "YES"
 
+# Cached arc state prevents redundant full-circle 234x234 LVGL redraws
+globals:
+  - id: last_arc_batt
+    type: int
+    restore_value: no
+    initial_value: "-1"
+
+  - id: last_arc_charging
+    type: int
+    restore_value: no
+    initial_value: "-1"
+
 lvgl:
   displays:
     - my_display
 
-  # 12% buffer size keeps the draw buffer inside fast internal SRAM,
-  # avoiding PSRAM bus contention and screen tearing on SPI round displays.
-  buffer_size: 12%
+  # 25% buffer size (4 render stripes, ~28.8 KB in internal SRAM) cuts full-screen
+  # redraw and SPI DMA passes in half while keeping plenty of free SRAM.
+  buffer_size: 25%
   log_level: WARN
 
   touchscreens:
@@ -51,11 +63,11 @@ lvgl:
             adjustable: false
             arc_width: 5
             arc_color: 0x1A1A1A
-            arc_rounded: true
+            arc_rounded: false
             indicator:
               arc_width: 5
               arc_color: 0x00E676
-              arc_rounded: true
+              arc_rounded: false
 
         # Notification Badge (Small icon above the clock when unread notifications exist)
         - label:
@@ -392,26 +404,45 @@ script:
             if (id(notif_texts).empty()) return std::string("");
             return std::string("\uE7F4"); // Small notification bell icon
 
-  # Updates circular battery bezel arc and subtle home status cue
+  # Updates circular battery bezel arc (only when value/charge changes) and status cue
   - id: update_battery_ui
     mode: restart
     then:
-      - lvgl.arc.update:
-          id: battery_arc
-          value: !lambda |-
-            const float batt = id(battery_percentage).state;
-            if (isnan(batt)) return 0.0f;
-            if (batt < 0.0f) return 0.0f;
-            if (batt > 100.0f) return 100.0f;
-            return batt;
-          indicator:
-            arc_color: !lambda |-
-              const float batt = id(battery_percentage).state;
-              if (isnan(batt)) return Color(0x44, 0x44, 0x44);
-              if (id(charging_sensor).state) return Color(0x29, 0x79, 0xFF); // Blue: charging
-              if (batt < 20.0f) return Color(0xFF, 0x17, 0x44);              // Red: low battery
-              if (batt < 50.0f) return Color(0xFF, 0xB3, 0x00);              // Amber: medium
-              return Color(0x00, 0xE6, 0x76);                                // Green: healthy
+      - if:
+          condition:
+            lambda: |-
+              const float raw = id(battery_percentage).state;
+              int batt_int = -1;
+              if (!isnan(raw)) {
+                if (raw <= 0.0f) batt_int = 0;
+                else if (raw >= 100.0f) batt_int = 100;
+                else batt_int = (int) lroundf(raw);
+              }
+              const int chg_int = id(charging_sensor).state ? 1 : 0;
+              return (batt_int != id(last_arc_batt)) || (chg_int != id(last_arc_charging));
+          then:
+            - lambda: |-
+                const float raw = id(battery_percentage).state;
+                int batt_int = -1;
+                if (!isnan(raw)) {
+                  if (raw <= 0.0f) batt_int = 0;
+                  else if (raw >= 100.0f) batt_int = 100;
+                  else batt_int = (int) lroundf(raw);
+                }
+                id(last_arc_batt) = batt_int;
+                id(last_arc_charging) = id(charging_sensor).state ? 1 : 0;
+            - lvgl.arc.update:
+                id: battery_arc
+                value: !lambda |-
+                  if (id(last_arc_batt) < 0) return 0.0f;
+                  return (float) id(last_arc_batt);
+                indicator:
+                  arc_color: !lambda |-
+                    if (id(last_arc_batt) < 0) return Color(0x44, 0x44, 0x44);
+                    if (id(last_arc_charging) != 0) return Color(0x29, 0x79, 0xFF); // Blue: charging
+                    if (id(last_arc_batt) < 20) return Color(0xFF, 0x17, 0x44);     // Red: low battery
+                    if (id(last_arc_batt) < 50) return Color(0xFF, 0xB3, 0x00);     // Amber: medium
+                    return Color(0x00, 0xE6, 0x76);                                 // Green: healthy
       - lvgl.label.update:
           id: home_status_label
           text: !lambda |-

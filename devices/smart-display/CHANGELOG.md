@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Updated `blueprint/smart-display-notification.yaml`, `examples/home-assistant/`, and `examples/better-together/` to match.
 - **Wi-Fi / BLE Coexistence (`smart-display.yaml`)**: Switched `wifi_power_save_mode` from `NONE` to `LIGHT` (recommended ESP-IDF baseline with Bluetooth Proxy).
 - **Smooth Notification Transitions (`packages/notifications.yaml`, `packages/ui.yaml`)**: Replaced the blinding white `transition_page` flash with a smooth `FADE_IN` (`150ms`) transition.
+- **LVGL Redraw Performance (`packages/ui.yaml`)**: Raised `lvgl.buffer_size` to `25%` (halving render stripes/SPI passes from 8 to 4), disabled rounded cap rasterization on `battery_arc`, and cached previous battery/charge states to skip redundant full-circle redraws.
 
 ---
 
