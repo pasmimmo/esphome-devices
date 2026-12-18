@@ -12,6 +12,12 @@ font:
     size: 70
     glyphs: "0123456789:"
 
+  # Large value readout for the dynamic device info widget page
+  - file: "gfonts://Roboto"
+    id: font_widget_value
+    size: 36
+    glyphs: " %+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz°"
+
   # General body text for notification messages and buttons
   - file: "gfonts://Roboto"
     id: font_text

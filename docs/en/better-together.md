@@ -20,7 +20,7 @@ sequenceDiagram
     TOF->>PL: Raw distance (100kHz I2C)
     PL->>PL: Median(5) + SMA(6) + Hysteresis
     PL->>HA: binary_sensor.pellet_level_low_reserve = ON
-    HA->>SD: esphome.smart_display_send_notification (orange card)
+    HA->>SD: esphome.smart_display_send_notification (critical alert card)
     HA->>SD: tts.speak -> media_player.smart_display_speaker
     Note over SD: GPIO46 amp powers on, speaks, then powers off
 ```
@@ -33,9 +33,11 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | Hopper Fill % | `sensor.pellet_level_level` | `pellet-level` |
 | Remaining Mass (kg) | `sensor.pellet_level_remaining` | `pellet-level` |
+| Hopper Status | `sensor.pellet_level_hopper_status` | `pellet-level` |
 | Low Reserve Alert | `binary_sensor.pellet_level_low_reserve` | `pellet-level` |
 | Optical Fault Alert | `binary_sensor.pellet_level_optical_sensor_fault` | `pellet-level` |
 | Visual Card Notification | `esphome.smart_display_send_notification` | `smart-display` |
+| Dynamic Widget Page | `esphome.smart_display_update_widget` | `smart-display` |
 | Spoken Voice Alert (TTS) | `media_player.smart_display_speaker` | `smart-display` |
 
 ---
@@ -50,6 +52,7 @@ Each scenario in [`examples/better-together/`](../../examples/better-together/) 
 | **Automatic Refill Confirmation** | `sensor.pellet_level_level > 85%` (1 min, 2h cooldown) | Confirmation card (`30s`) confirming kg & % | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
 | **Optical Lens Fault** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Persistent (`timeout: 0`) critical card + mobile push | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
 | **Evening Pre-Ignition Check** | `17:30:00` if `sensor.pellet_level_level < 35%` | Reminder card (`60s`) before evening heating | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
+| **Live Hopper Gauge Widget** | Pellet level / status changes (or HA start) | Silently updates swipe-right circular widget (`%`, `kg`, status) | [`pellet-widget-sync.yaml`](../../examples/better-together/pellet-widget-sync.yaml) |
 
 ---
 

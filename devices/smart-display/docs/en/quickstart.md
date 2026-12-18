@@ -54,6 +54,18 @@ data:
   critical: false
 ```
 
+To populate the swipe-right **Device Info Widget** page:
+
+```yaml
+action: esphome.smart_display_update_widget
+data:
+  title: "HOME BATTERY"
+  value: "82%"
+  subtitle: "Grid/Load 420 W"
+  percent: 82
+  alert: false
+```
+
 > [!TIP]
 > You can also import the ready-made [Smart Display Notification Blueprint](../../blueprint/smart-display-notification.yaml) in **Settings > Automations & Scenes > Blueprints**.
 
@@ -63,6 +75,7 @@ data:
 
 | Gesture | Action |
 | :--- | :--- |
+| **Swipe Right** (from clock) | Open Dynamic Device Info Widget (swipe Left/Up to return) |
 | **Swipe Down** (from clock) | Open Notification History (LIFO queue) |
 | **Swipe Left / Right** | Browse previous / next notification |
 | **Swipe Up** | Return to Clock & Weather Home page |

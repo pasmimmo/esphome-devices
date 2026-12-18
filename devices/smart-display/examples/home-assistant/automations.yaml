@@ -111,3 +111,29 @@
           {{ states('sensor.monstera_soil_moisture') }}%.
         timeout: 120
         critical: false
+
+# ------------------------------------------------------------------------------
+# 6. Dynamic Device Info Widget Sync (Generic Solar Battery Example)
+# ------------------------------------------------------------------------------
+- id: smart_display_widget_solar_sync
+  alias: "Smart Display - Solar Battery Widget Sync"
+  description: "Keeps the swipe-right circular widget updated with home battery telemetry."
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id:
+        - sensor.solar_battery_soc
+        - sensor.solar_inverter_power
+    - trigger: homeassistant
+      event: start
+  conditions:
+    - condition: template
+      value_template: "{{ states('sensor.solar_battery_soc') not in ['unknown', 'unavailable'] }}"
+  actions:
+    - action: esphome.smart_display_update_widget
+      data:
+        title: "HOME BATTERY"
+        value: "{{ states('sensor.solar_battery_soc') | float(0) | round(0) }}%"
+        subtitle: "Grid/Load {{ states('sensor.solar_inverter_power') }} W"
+        percent: "{{ states('sensor.solar_battery_soc') | float(0) | round(0) | int }}"
+        alert: "{{ (states('sensor.solar_battery_soc') | float(100)) < 15 }}"

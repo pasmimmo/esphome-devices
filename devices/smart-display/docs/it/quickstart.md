@@ -40,12 +40,25 @@ data:
   critical: false
 ```
 
+Per aggiornare la pagina **Widget Dispositivo** (swipe a destra dall'orologio):
+
+```yaml
+action: esphome.smart_display_update_widget
+data:
+  title: "BATTERIA CASA"
+  value: "82%"
+  subtitle: "Rete/Carico 420 W"
+  percent: 82
+  alert: false
+```
+
 ---
 
 ## Riepilogo Gesture Touch
 
 | Gesture | Azione |
 | :--- | :--- |
+| **Swipe Destra** (dall'orologio) | Apri pagina Widget Dispositivo dinamica (Swipe Sinistra/Su per uscire) |
 | **Swipe Giù** (dall'orologio) | Apri cronologia notifiche (coda LIFO) |
 | **Swipe Sinistra / Destra** | Sfoglia le notifiche salvate |
 | **Swipe Su** | Torna alla schermata Orologio & Meteo |

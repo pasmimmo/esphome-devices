@@ -18,8 +18,8 @@ Tracks completed milestones, architectural decisions, and pending follow-ups for
 
 ## In Progress (`feat/smart-display-v2.1`)
 
-- [x] **Step 1 — Circular Battery Arc, DND, Clear Action & Simplified Notifications**: Implemented `wifi_power_save_mode: LIGHT`, bezel `battery_arc`, `dnd_mode` switch, `clear_notifications` API action, smooth `FADE_IN` transitions, and streamlined `send_notification(message, timeout, critical)` (removed 52px icon font and color parser). Pending hardware flash test by user.
-- [ ] **Step 2 — Dynamic Device Info Widget Page**: Swipe-right `widget_page` + `update_widget` Home Assistant API action.
+- [x] **Step 1 — Circular Battery Arc, DND, Clear Action & Simplified Notifications**: Implemented `wifi_power_save_mode: LIGHT`, bezel `battery_arc`, `dnd_mode` switch, `clear_notifications` API action, smooth `FADE_IN` transitions, and streamlined `send_notification(message, timeout, critical)` (removed 52px icon font and color parser). Hardware-verified on device (10+ min uptime, zero LVGL warnings).
+- [x] **Step 2 — Dynamic Device Info Widget Page & `flash_chip: generic` Fix**: Added `flash_chip: generic`, `widget_page` (Swipe Right from `home_page`), `font_widget_value`, and `update_widget` API action (`examples/better-together/pellet-widget-sync.yaml` + standalone automation). Pending hardware OTA test by user.
 - [ ] **Step 3 — Microphone (`GPIO10`), `micro_wake_word` & Assist (Gemini)**: ES8311 mic input + wake word + voice assistant UI ring.
 
 ## Next Steps (Remote GitHub Setup — User Action)

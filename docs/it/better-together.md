@@ -20,7 +20,7 @@ sequenceDiagram
     TOF->>PL: Distanza grezza (I2C 100kHz)
     PL->>PL: Median(5) + SMA(6) + Isteresi
     PL->>HA: binary_sensor.pellet_level_low_reserve = ON
-    HA->>SD: esphome.smart_display_send_notification (card arancione)
+    HA->>SD: esphome.smart_display_send_notification (card critica)
     HA->>SD: tts.speak -> media_player.smart_display_speaker
     Note over SD: Amplificatore GPIO46 si attiva, parla e si spegne
 ```
@@ -33,9 +33,11 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | Livello Serbatoio (%) | `sensor.pellet_level_level` | `pellet-level` |
 | Peso Residuo Stimato (kg) | `sensor.pellet_level_remaining` | `pellet-level` |
+| Stato Serbatoio | `sensor.pellet_level_hopper_status` | `pellet-level` |
 | Allarme Riserva | `binary_sensor.pellet_level_low_reserve` | `pellet-level` |
 | Guasto Ottico Lente | `binary_sensor.pellet_level_optical_sensor_fault` | `pellet-level` |
 | Notifica Visiva su Display | `esphome.smart_display_send_notification` | `smart-display` |
+| Pagina Widget Dinamica | `esphome.smart_display_update_widget` | `smart-display` |
 | Annuncio Vocale (TTS) | `media_player.smart_display_speaker` | `smart-display` |
 
 ---
@@ -50,6 +52,7 @@ Ogni file in [`examples/better-together/`](../../examples/better-together/) cont
 | **Conferma Rabbocco** | `sensor.pellet_level_level > 85%` (1 min, cooldown 2h) | Card conferma (`30s`) con % e kg aggiornati | [`pellet-refill-confirmation.yaml`](../../examples/better-together/pellet-refill-confirmation.yaml) |
 | **Guasto Ottico Lente** | `binary_sensor.pellet_level_optical_sensor_fault = on` | Card critica persistente (`timeout: 0`) + push mobile | [`pellet-optical-fault-alert.yaml`](../../examples/better-together/pellet-optical-fault-alert.yaml) |
 | **Controllo Serale (17:30)** | `17:30:00` se `sensor.pellet_level_level < 35%` | Card promemoria (`60s`) per ricordare il rabbocco prima di sera | [`pellet-evening-check.yaml`](../../examples/better-together/pellet-evening-check.yaml) |
+| **Widget Live Serbatoio** | Cambio livello / stato (o avvio HA) | Aggiorna in background la pagina widget (swipe a destra: `%`, `kg`, stato) | [`pellet-widget-sync.yaml`](../../examples/better-together/pellet-widget-sync.yaml) |
 
 ---
 

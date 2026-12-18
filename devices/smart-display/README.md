@@ -12,7 +12,7 @@
 [![Hardware](https://img.shields.io/badge/Hardware-SP--ESP32--S3--1.28--BOX-orange.svg)](https://it.aliexpress.com/item/1005008821384965.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
-**Smart Display** is a modular, open-source firmware based on **ESPHome** and **LVGL 8** designed for the **SP-ESP32-S3-1.28-BOX** circular smart display.
+**Smart Display** is a modular, open-source firmware based on **ESPHome** and **LVGL 9** designed for the **SP-ESP32-S3-1.28-BOX** circular smart display.
 
 It repurposes the popular AliExpress [Xiaozhi AI desktop box](https://it.aliexpress.com/item/1005008821384965.html) (originally running cloud-locked firmware from [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)) into a **100% local, private Home Assistant notification display, standby clock, live weather widget, passive Bluetooth proxy, and TTS voice speaker**.
 
@@ -48,14 +48,15 @@ flowchart LR
 
 | Standby Clock & Weather | Notification Card | Modal Confirmation | System Diagnostics |
 | :---: | :---: | :---: | :---: |
-| Event-driven clock with live weather & unread alert badge | Preemptive LIFO alert with Material Symbol icon | Destructive action confirmation with color-coded buttons | IP address, Wi-Fi RSSI (dBm), battery gauge & uptime |
+| Event-driven clock with live weather & unread alert badge | Preemptive LIFO alert with optional critical highlight | Destructive action confirmation with color-coded buttons | IP address, Wi-Fi RSSI (dBm), battery gauge & uptime |
 
 ---
 
 ## Key Features
 
-* **Smooth Circular UI (LVGL 8)**: Built for the 240x240 GC9A01A round IPS display over 80 MHz SPI with SRAM-resident draw buffers.
+* **Smooth Circular UI (LVGL 9)**: Built for the 240x240 GC9A01A round IPS display over 80 MHz SPI with SRAM-resident draw buffers.
 * **LIFO 10-Item Notification Queue**: Stores up to 10 notifications in a centered carousel with `critical` highlight support and remote `clear_notifications`.
+* **Dynamic Device Info Widget**: Swipe right from the standby clock to view a circular 0–100% gauge driven live from Home Assistant (`esphome.smart_display_update_widget`).
 * **Voice Announcements (TTS & Media Player)**: Built-in ES8311 DAC + I2S speaker integrated with Home Assistant's `announcement_pipeline`.
 * **Standby Clock + Live Weather**: Event-driven SNTP digital clock + live outdoor weather icon and temperature from Home Assistant.
 * **Unread Notification Badge**: Subtle amber bell indicator above the clock while notifications remain in the queue.
@@ -94,7 +95,18 @@ data:
 
 Set `critical: true` to highlight the message in coral red and wake the screen even when **Do Not Disturb** is enabled. To clear all queued notifications remotely, call `esphome.smart_display_clear_notifications`.
 
-### 2. Playing TTS Voice Announcements
+### 2. Updating the Dynamic Widget Page
+```yaml
+action: esphome.smart_display_update_widget
+data:
+  title: "HOME BATTERY"
+  value: "82%"
+  subtitle: "Grid/Load 420 W"
+  percent: 82
+  alert: false
+```
+
+### 3. Playing TTS Voice Announcements
 ```yaml
 action: tts.speak
 target:
@@ -104,7 +116,7 @@ data:
   message: "Laundry cycle is complete."
 ```
 
-### 3. Visual Automation Blueprint
+### 4. Visual Automation Blueprint
 Import [`blueprint/smart-display-notification.yaml`](blueprint/smart-display-notification.yaml) directly via Home Assistant:
 
 [![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fpasmimmo%2Fesphome-devices%2Fblob%2Fmain%2Fdevices%2Fsmart-display%2Fblueprint%2Fsmart-display-notification.yaml)
@@ -121,10 +133,13 @@ Ready-to-use examples are in [`examples/home-assistant/`](examples/home-assistan
 ```mermaid
 flowchart TD
     Clock["Standby Clock & Weather"]
+    Widget["Device Info Widget (0-100% Arc)"]
     Notifs["Notification Cards (Swipe Left / Right)"]
     Modal["Clear Confirmation (Tap YES or NO)"]
     Diag["Diagnostics Screen (IP, Wi-Fi, Battery)"]
 
+    Clock -->|"Swipe Right"| Widget
+    Widget -->|"Swipe Left / Up"| Clock
     Clock -->|"Swipe Down (or new alert)"| Notifs
     Notifs -->|"Swipe Up"| Clock
     Notifs -->|"Swipe Down"| Modal
@@ -136,6 +151,8 @@ flowchart TD
 
 | Gesture | Screen | Action |
 | :--- | :--- | :--- |
+| **Swipe Right** | Standby Clock | Open Dynamic Device Info Widget (`update_widget`) |
+| **Swipe Left / Up** | Device Info Widget | Return to Standby Clock |
 | **Swipe Down** | Standby Clock | Open latest notification card |
 | **Swipe Up** | Notifications | Return to Standby Clock |
 | **Swipe Left / Right** | Notifications | Browse 10-card notification history |

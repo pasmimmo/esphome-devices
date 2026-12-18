@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Added `Do Not Disturb` (`dnd_mode`) switch to dim active backlight to `dnd_brightness` (`0.15`), mute `audio_amp` during TTS announcements, and suppress non-critical screen wake while still recording incoming alerts in the LIFO queue (`critical: true` alerts still wake screen at dimmed brightness).
 - **Remote Queue Clearing (`packages/notifications.yaml`)**:
   - Added Home Assistant API action `clear_notifications` (`esphome.smart_display_clear_notifications`).
+- **Dynamic Device Info Widget Page (`packages/notifications.yaml`, `packages/ui.yaml`, `packages/fonts.yaml`)**:
+  - Added `widget_page` accessible via Swipe Right from `home_page` (`Swipe Left` or `Swipe Up` to exit), featuring an open `270°` circular gauge arc (`widget_arc`), header title, 36px numeric/value readout (`font_widget_value`), and subtitle.
+  - Added Home Assistant API action `update_widget` (`esphome.smart_display_update_widget`) with parameters `title`, `value`, `subtitle`, `percent`, and `alert` (updates state silently in background without waking the screen or stealing focus).
 
 ### Changed
 - **Simplified Notification API (`BREAKING` — `packages/notifications.yaml`, `packages/ui.yaml`, `packages/fonts.yaml`)**:
@@ -23,6 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Wi-Fi / BLE Coexistence (`smart-display.yaml`)**: Switched `wifi_power_save_mode` from `NONE` to `LIGHT` (recommended ESP-IDF baseline with Bluetooth Proxy).
 - **Smooth Notification Transitions (`packages/notifications.yaml`, `packages/ui.yaml`)**: Replaced the blinding white `transition_page` flash with a smooth `FADE_IN` (`150ms`) transition.
 - **LVGL Redraw Performance (`packages/ui.yaml`)**: Raised `lvgl.buffer_size` to `25%` (halving render stripes/SPI passes from 8 to 4), disabled rounded cap rasterization on `battery_arc`, and cached previous battery/charge states to skip redundant full-circle redraws.
+
+### Fixed
+- **IRAM Savings (`packages/core.yaml`)**: Set `esp32.framework.advanced.flash_chip: generic` to eliminate the ESP-IDF boot warning and free internal IRAM.
 
 ---
 
