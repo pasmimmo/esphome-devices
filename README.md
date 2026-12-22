@@ -4,6 +4,8 @@
 
 [![ESPHome Monorepo CI](https://github.com/pasmimmo/esphome-devices/actions/workflows/ci.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/ci.yml)
 [![Super-Linter](https://github.com/pasmimmo/esphome-devices/actions/workflows/super-linter.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/super-linter.yml)
+[![TruffleHog](https://github.com/pasmimmo/esphome-devices/actions/workflows/trufflehog.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/trufflehog.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=pasmimmo_esphome-devices&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=pasmimmo_esphome-devices)
 [![ESPHome Version](https://img.shields.io/badge/ESPHome-2026.12%2B-blue.svg)](https://esphome.io)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-41BDF5.svg)](https://home-assistant.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
