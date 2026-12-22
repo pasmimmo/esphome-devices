@@ -19,9 +19,8 @@ Smart Display includes ESPHome's **passive Bluetooth Proxy** (`bluetooth_proxy: 
    action: esphome.smart_display_send_notification
    data:
      message: "Monstera needs water! Soil moisture is at 15%."
-     icon: "home"
-     text_color: "green"
      timeout: 60
+     critical: false
    ```
 
 ---

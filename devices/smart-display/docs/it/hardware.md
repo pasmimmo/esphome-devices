@@ -1,6 +1,6 @@
 # Riferimento Hardware e Pinout
 
-Specifiche tecniche e mappatura verificata dei **19 GPIO** della scheda **SP-ESP32-S3-1.28-BOX**.
+Specifiche tecniche e mappatura verificata dei **20 GPIO** della scheda **SP-ESP32-S3-1.28-BOX**.
 
 ---
 
@@ -29,6 +29,7 @@ Specifiche tecniche e mappatura verificata dei **19 GPIO** della scheda **SP-ESP
 | **GPIO7** | I2C SCL (Touch) | Touch (`CST816D`) | Clock I2C dedicato Touch (400 kHz) |
 | **GPIO8** | I2S DOUT | Speaker Audio | Dati audio I2S |
 | **GPIO9** | I2S BCLK | Codec (`ES8311`) | Bit clock I2S |
+| **GPIO10** | I2S DIN | Microfono Audio (`ES8311`) | Ingresso seriale I2S dall'ADC microfono analogico ES8311 (`16 kHz`) |
 | **GPIO11** | I2C SDA (Touch) | Touch (`CST816D`) | Dati I2C dedicato Touch |
 | **GPIO12** | Touch INT | Touch (`CST816D`) | Interrupt capacitivo |
 | **GPIO14** | I2C SCL (Audio) | Codec (`ES8311`) | Clock I2C controllo audio (400 kHz) |

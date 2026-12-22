@@ -1,6 +1,6 @@
 blueprint:
   name: "Smart Display Notification"
-  description: "Send visual notifications and optional audio alerts to your ESP32-S3 Smart Display."
+  description: "Send visual notifications to your ESP32-S3 Smart Display."
   domain: automation
   input:
     trigger_entity:
@@ -19,38 +19,6 @@ blueprint:
       description: "Text message displayed on the round screen."
       selector:
         text: {}
-    icon_selection:
-      name: "Icon"
-      description: "Material Symbol icon displayed on screen."
-      default: "notifications"
-      selector:
-        select:
-          options:
-            - "notifications"
-            - "home"
-            - "warning"
-            - "info"
-            - "thermometer"
-            - "window"
-            - "lightbulb"
-            - "lock"
-            - "lock_open"
-            - "sentiment_satisfied"
-            - "delete"
-    color_selection:
-      name: "Accent Color"
-      default: "white"
-      selector:
-        select:
-          options:
-            - "white"
-            - "cyan"
-            - "green"
-            - "yellow"
-            - "orange"
-            - "red"
-            - "magenta"
-            - "blue"
     timeout_seconds:
       name: "Display Timeout (seconds)"
       default: 30
@@ -59,6 +27,12 @@ blueprint:
           min: 0
           max: 300
           unit_of_measurement: "s"
+    is_critical:
+      name: "Critical Alert"
+      description: "Highlights message in red and wakes screen even during Do Not Disturb."
+      default: false
+      selector:
+        boolean: {}
 
 variables:
   to_state: !input trigger_to_state
@@ -77,6 +51,5 @@ actions:
   - action: esphome.smart_display_send_notification
     data:
       message: !input message_text
-      icon: !input icon_selection
-      text_color: !input color_selection
       timeout: !input timeout_seconds
+      critical: !input is_critical

@@ -3,112 +3,144 @@
 # ==============================================================================
 # Modern Home Assistant 2026.12+ YAML syntax (triggers/conditions/actions).
 # Replace 'smart_display' with your device_name prefix if customized.
+#
+# How to import:
+#   - `/config/automations.yaml`: append any `- id: ...` block below.
+#   - UI YAML Editor (+ Create Automation -> Edit in YAML): copy a single block
+#     starting from `alias:` (omit `- id: ...` and unindent by 2 spaces).
 # ==============================================================================
 
-automation:
-  # ----------------------------------------------------------------------------
-  # 1. Doorbell Pressed: Display Notification + Audio TTS Announcement
-  # ----------------------------------------------------------------------------
-  - id: smart_display_doorbell_alert
-    alias: "Smart Display - Doorbell Pressed"
-    description: "Displays a doorbell notification card and plays a voice announcement."
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.doorbell
-        to: "on"
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: "Someone is at the front door!"
-          icon: "home"
-          text_color: "cyan"
-          timeout: 45
-      - action: tts.speak
-        target:
-          entity_id: tts.piper
-        data:
-          media_player_entity_id: media_player.smart_display_speaker
-          message: "Someone is at the front door."
+# ------------------------------------------------------------------------------
+# 1. Doorbell Pressed: Display Notification + Audio TTS Announcement
+# ------------------------------------------------------------------------------
+- id: smart_display_doorbell_alert
+  alias: "Smart Display - Doorbell Pressed"
+  description: "Displays a doorbell notification card and plays a voice announcement."
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.doorbell
+      to: "on"
+  actions:
+    - action: esphome.smart_display_send_notification
+      data:
+        message: "Someone is at the front door!"
+        timeout: 45
+        critical: false
+    - action: tts.speak
+      target:
+        entity_id: tts.piper
+      data:
+        media_player_entity_id: media_player.smart_display_speaker
+        message: "Someone is at the front door."
 
-  # ----------------------------------------------------------------------------
-  # 2. Washing Machine / Dryer Cycle Finished
-  # ----------------------------------------------------------------------------
-  - id: smart_display_laundry_done
-    alias: "Smart Display - Laundry Finished"
-    description: "Alerts when the washing machine cycle is complete."
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: sensor.washing_machine_status
-        to: "completed"
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: "Washing machine cycle finished! Empty the drum."
-          icon: "sentiment_satisfied"
-          text_color: "green"
-          timeout: 60
+# ------------------------------------------------------------------------------
+# 2. Washing Machine / Dryer Cycle Finished
+# ------------------------------------------------------------------------------
+- id: smart_display_laundry_done
+  alias: "Smart Display - Laundry Finished"
+  description: "Alerts when the washing machine cycle is complete."
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.washing_machine_status
+      to: "completed"
+  actions:
+    - action: esphome.smart_display_send_notification
+      data:
+        message: "Washing machine cycle finished! Empty the drum."
+        timeout: 60
+        critical: false
 
-  # ----------------------------------------------------------------------------
-  # 3. High Temperature / Thermostat Warning
-  # ----------------------------------------------------------------------------
-  - id: smart_display_high_temp_alert
-    alias: "Smart Display - High Temperature Alert"
-    description: "Warns if indoor temperature exceeds 28C."
-    mode: single
-    triggers:
-      - trigger: numeric_state
-        entity_id: sensor.living_room_temperature
-        above: 28.0
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: "Living Room is very hot (above 28°C)!"
-          icon: "thermometer"
-          text_color: "red"
-          timeout: 120
+# ------------------------------------------------------------------------------
+# 3. High Temperature / Thermostat Warning
+# ------------------------------------------------------------------------------
+- id: smart_display_high_temp_alert
+  alias: "Smart Display - High Temperature Alert"
+  description: "Warns if indoor temperature exceeds 28C."
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.living_room_temperature
+      above: 28.0
+  actions:
+    - action: esphome.smart_display_send_notification
+      data:
+        message: "Living Room is very hot (above 28°C)!"
+        timeout: 120
+        critical: true
 
-  # ----------------------------------------------------------------------------
-  # 4. Window Left Open When Rain Starts
-  # ----------------------------------------------------------------------------
-  - id: smart_display_window_open_rain
-    alias: "Smart Display - Rain Warning Window Open"
-    description: "Alerts if windows are open when rain begins."
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: weather.forecast_home
-        to: "rainy"
-    conditions:
-      - condition: state
-        entity_id: binary_sensor.bedroom_window
-        state: "on"
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: "It started raining and the bedroom window is OPEN!"
-          icon: "window"
-          text_color: "orange"
-          timeout: 90
+# ------------------------------------------------------------------------------
+# 4. Window Left Open When Rain Starts
+# ------------------------------------------------------------------------------
+- id: smart_display_window_open_rain
+  alias: "Smart Display - Rain Warning Window Open"
+  description: "Alerts if windows are open when rain begins."
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: weather.forecast_home
+      to: "rainy"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.bedroom_window
+      state: "on"
+  actions:
+    - action: esphome.smart_display_send_notification
+      data:
+        message: "It started raining and the bedroom window is OPEN!"
+        timeout: 90
+        critical: true
 
-  # ----------------------------------------------------------------------------
-  # 5. Houseplant Needs Water (Xiaomi Mi Flora via Passive BLE Proxy)
-  # ----------------------------------------------------------------------------
-  - id: smart_display_plant_watering_alert
-    alias: "Smart Display - Plant Watering Alert"
-    description: "Alerts when a houseplant's soil moisture drops below threshold."
-    mode: single
-    triggers:
-      - trigger: numeric_state
-        entity_id: sensor.monstera_soil_moisture
-        below: 20
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Your Monstera needs water! Soil moisture is at
-            {{ states('sensor.monstera_soil_moisture') }}%.
-          icon: "home"
-          text_color: "green"
-          timeout: 120
+# ------------------------------------------------------------------------------
+# 5. Houseplant Needs Water (Xiaomi Mi Flora via Passive BLE Proxy)
+# ------------------------------------------------------------------------------
+- id: smart_display_plant_watering_alert
+  alias: "Smart Display - Plant Watering Alert"
+  description: "Alerts when a houseplant's soil moisture drops below threshold."
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.monstera_soil_moisture
+      below: 20
+  actions:
+    - action: esphome.smart_display_send_notification
+      data:
+        message: >
+          Your Monstera needs water! Soil moisture is at
+          {{ states('sensor.monstera_soil_moisture') }}%.
+        timeout: 120
+        critical: false
+
+# ------------------------------------------------------------------------------
+# 6. Dynamic Multi-Slot Widget Sync (Slots 1-8; Generic Solar Battery Example)
+# ------------------------------------------------------------------------------
+- id: smart_display_widget_solar_sync
+  alias: "Smart Display - Solar Battery Widget Sync"
+  description: "Keeps slot 1 of the swipe-up widget carousel updated with home battery telemetry."
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id:
+        - sensor.solar_battery_soc
+        - sensor.solar_inverter_power
+    - trigger: state
+      entity_id: light.smart_display_backlight
+      from: "unavailable"
+    - trigger: homeassistant
+      event: start
+  conditions:
+    - condition: template
+      value_template: "{{ states('sensor.solar_battery_soc') not in ['unknown', 'unavailable'] }}"
+    - condition: template
+      value_template: "{{ states('light.smart_display_backlight') not in ['unknown', 'unavailable'] }}"
+  actions:
+    - action: esphome.smart_display_update_widget
+      continue_on_error: true
+      data:
+        slot: 1
+        title: "HOME BATTERY"
+        value: "{{ states('sensor.solar_battery_soc') | float(0) | round(0) }}%"
+        subtitle: "Grid/Load {{ states('sensor.solar_inverter_power') }} W"
+        percent: "{{ states('sensor.solar_battery_soc') | float(0) | round(0) | int }}"
+        alert: "{{ (states('sensor.solar_battery_soc') | float(100)) < 15 }}"

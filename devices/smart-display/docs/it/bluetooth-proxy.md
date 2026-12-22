@@ -19,7 +19,6 @@ Smart Display integra il **Bluetooth Proxy passivo** di ESPHome (`bluetooth_prox
    action: esphome.smart_display_send_notification
    data:
      message: "La Monstera ha bisogno d'acqua! Umidità al 15%."
-     icon: "home"
-     text_color: "green"
      timeout: 60
+     critical: false
    ```

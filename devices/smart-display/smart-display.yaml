@@ -14,20 +14,31 @@ substitutions:
   friendly_name: "Smart Display"
 
   # Shared networking & diagnostics tuning
-  wifi_power_save_mode: "NONE"
+  wifi_power_save_mode: "LIGHT"
   wifi_signal_update_interval: "30s"
   logger_level: "INFO"
 
   # Timezone for SNTP clock synchronization
   timezone: "Europe/Rome"
 
-  # Home Assistant weather entity for the standby clock page
+  # Home Assistant weather entity for the standby clock (e.g. weather.forecast_home)
   weather_entity: "weather.forecast_home"
 
   # Inactivity timeout before turning off display backlight when on battery
   sleep_timeout: "300s"
 
-  # Confirmation modal strings (customizable per language)
+  # Inactivity timeout before returning from secondary pages to home clock
+  page_return_timeout: "300s"
+
+  # Do Not Disturb (DND) backlight brightness fraction (0.0 - 1.0)
+  dnd_brightness: "0.15"
+
+  # Voice assistant settings (ES8311 analog mic + micro_wake_word)
+  wake_word_model: "okay_nabu"
+  mic_gain: "36DB"
+
+  # Confirmation modal and empty state strings (customizable per language)
+  empty_notifications_text: "No notifications"
   delete_prompt_text: "Clear all\nnotifications?"
   delete_cancel_label: "NO"
   delete_confirm_label: "YES"
@@ -38,6 +49,7 @@ packages:
   base_network: !include ../../common/packages/base-network.yaml
   display: !include packages/display.yaml
   audio: !include packages/audio.yaml
+  voice: !include packages/voice.yaml
   sensors: !include packages/sensors.yaml
   diagnostics: !include ../../common/packages/diagnostics.yaml
   fonts: !include packages/fonts.yaml

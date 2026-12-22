@@ -1,6 +1,6 @@
 # ESPHome Devices Monorepo
 
-> **[Versione Italiana](docs/it/readme.md)** | **English**
+> **[Versione Italiana](docs/it/readme.md)** | **English** | **[Wiki](https://github.com/pasmimmo/esphome-devices/wiki)**
 
 [![ESPHome Monorepo CI](https://github.com/pasmimmo/esphome-devices/actions/workflows/ci.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/ci.yml)
 [![Super-Linter](https://github.com/pasmimmo/esphome-devices/actions/workflows/super-linter.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/super-linter.yml)
@@ -17,7 +17,7 @@ A unified, production-grade **ESPHome** monorepo containing custom smart home de
 | Device | Hardware | Key Capabilities | Docs & Firmware |
 | :--- | :--- | :--- | :--- |
 | **Pellet Level Monitor**<br>(`pellet-level`) | Wemos D1 Mini (`ESP8266`) + `VL53L0X` ToF Laser | Dual-stage anti-dust filter (`median` + `SMA`), live flash calibration, kg estimate, hysteresis reserve alert, optical fault detection | [README](devices/pellet-level/README.md) · [IT](devices/pellet-level/docs/it/readme.md) · [Standalone](devices/pellet-level/pellet-level-standalone.yaml) |
-| **Smart Display**<br>(`smart-display`) | `SP-ESP32-S3-1.28-BOX` (`ESP32-S3` + `GC9A01A` + `CST816D` + `ES8311`) | LVGL 8 circular UI @ 80 MHz SPI, LIFO 10-card notification carousel, TTS speaker with GPIO46 power gating, live weather, passive BLE proxy | [README](devices/smart-display/README.md) · [IT](devices/smart-display/docs/it/readme.md) · [Standalone](devices/smart-display/smart-display-standalone.yaml) |
+| **Smart Display**<br>(`smart-display`) | `SP-ESP32-S3-1.28-BOX` (`ESP32-S3` + `GC9A01A` + `CST816D` + `ES8311`) | LVGL 9 circular UI @ 80 MHz SPI, LIFO 10-card notification carousel, 8-slot widget carousel, `okay_nabu` Assist/Gemini voice, TTS speaker, live weather, passive BLE proxy | [README](devices/smart-display/README.md) · [IT](devices/smart-display/docs/it/readme.md) · [Standalone](devices/smart-display/smart-display-standalone.yaml) |
 
 ### Visual Showcase
 
@@ -29,25 +29,10 @@ A unified, production-grade **ESPHome** monorepo containing custom smart home de
     </td>
     <td align="center" width="50%">
       <a href="devices/smart-display/README.md"><img src="devices/smart-display/assets/banner.png" alt="Smart Display ESP32-S3" /></a><br>
-      <b><a href="devices/smart-display/README.md">Smart Display (ESP32-S3 + LVGL 8)</a></b>
+      <b><a href="devices/smart-display/README.md">Smart Display (ESP32-S3 + LVGL 9)</a></b>
     </td>
   </tr>
 </table>
-
----
-
-## Ecosystem Architecture
-
-The devices work independently or together through **Home Assistant** (see [Ecosystem Integration Guide](docs/en/ecosystem.md)):
-
-```mermaid
-flowchart LR
-    TOF["VL53L0X ToF<br>Pellet Hopper"] -->|"I2C @ 100kHz"| PL["pellet-level<br>(ESP8266)"]
-    PL -->|"Native API"| HA["Home Assistant"]
-    BLE["BLE Sensors<br>(Mi Flora, BTHome)"] -->|"Passive BLE"| SD["smart-display<br>(ESP32-S3)"]
-    SD -->|"Proxied BLE + Battery"| HA
-    HA -->|"Notifications + TTS + Weather"| SD
-```
 
 ---
 
@@ -58,9 +43,9 @@ esphome-devices/
 ├── common/packages/               # Shared ESPHome packages (base-network, diagnostics)
 ├── devices/
 │   ├── pellet-level/              # Pellet stove hopper ToF monitor (ESP8266)
-│   └── smart-display/             # 1.28" circular LVGL notification & TTS display (ESP32-S3)
+│   └── smart-display/             # 1.28" circular LVGL notification, widget & voice display (ESP32-S3)
 ├── docs/
-│   ├── en/                        # English development, ecosystem & onboarding guides
+│   ├── en/                        # English development & onboarding guides
 │   └── it/                        # Italian documentation mirrors
 ├── .dev-tools/                    # Standalone YAML generator, check.ps1 & pytest suite
 ├── .github/                       # Matrix CI, Super-Linter, Dependabot, Issue/PR templates

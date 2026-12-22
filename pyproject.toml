@@ -9,6 +9,7 @@ dependencies = []
 dev = [
   "esphome>=2026.12.0",
   "pytest>=8.0.0",
+  "pytest-cov>=6.0.0",
   "pyyaml>=6.0.0",
   "ruff>=0.8.0",
   "yamllint>=1.35.0",
@@ -24,3 +25,8 @@ ignore = ["E501", "RUF001"]
 
 [tool.pytest.ini_options]
 testpaths = [".dev-tools/tests"]
+pythonpath = [".dev-tools"]
+
+[tool.coverage.run]
+source = [".dev-tools"]
+omit = [".dev-tools/tests/*"]

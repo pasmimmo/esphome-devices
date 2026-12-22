@@ -13,20 +13,31 @@ substitutions:
   friendly_name: "Smart Display"
 
   # Shared networking & diagnostics tuning
-  wifi_power_save_mode: "NONE"
+  wifi_power_save_mode: "LIGHT"
   wifi_signal_update_interval: "30s"
   logger_level: "INFO"
 
   # Timezone for SNTP clock synchronization
   timezone: "Europe/Rome"
 
-  # Home Assistant weather entity for the standby clock page
+  # Home Assistant weather entity for the standby clock (e.g. weather.forecast_home)
   weather_entity: "weather.forecast_home"
 
   # Inactivity timeout before turning off display backlight when on battery
   sleep_timeout: "300s"
 
-  # Confirmation modal strings (customizable per language)
+  # Inactivity timeout before returning from secondary pages to home clock
+  page_return_timeout: "300s"
+
+  # Do Not Disturb (DND) backlight brightness fraction (0.0 - 1.0)
+  dnd_brightness: "0.15"
+
+  # Voice assistant settings (ES8311 analog mic + micro_wake_word)
+  wake_word_model: "okay_nabu"
+  mic_gain: "36DB"
+
+  # Confirmation modal and empty state strings (customizable per language)
+  empty_notifications_text: "No notifications"
   delete_prompt_text: "Clear all\nnotifications?"
   delete_cancel_label: "NO"
   delete_confirm_label: "YES"
@@ -41,7 +52,7 @@ esphome:
   name_add_mac_suffix: false
   project:
     name: "pasmimmo.smart-display"
-    version: "2.0.0"
+    version: "2.1.0"
   on_boot:
     priority: -100
     then:
@@ -53,8 +64,11 @@ esphome:
 
 esp32:
   variant: esp32s3
+  flash_size: 16MB
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
 
 # 8MB Octal SPI PSRAM running at 80MHz (required for audio buffering and LVGL)
 psram:
@@ -70,48 +84,18 @@ api:
     - action: send_notification
       variables:
         message: string
-        icon: string
-        text_color: string
         timeout: int
+        critical: bool
       then:
         - lambda: |-
-            std::string color_str(text_color.c_str());
-            uint32_t rgb = 0xFFFFFF; // Default: White
-
-            // Parse color: accepts #RRGGBB, 0xRRGGBB, plain hex RRGGBB, or CSS color names
-            if (!color_str.empty()) {
-              if (color_str[0] == '#') {
-                rgb = strtoul(color_str.c_str() + 1, nullptr, 16) & 0xFFFFFF;
-              } else if (color_str.size() >= 2 && color_str[0] == '0' && (color_str[1] == 'x' || color_str[1] == 'X')) {
-                rgb = strtoul(color_str.c_str() + 2, nullptr, 16) & 0xFFFFFF;
-              } else if (color_str == "red")     rgb = 0xFF0000;
-              else if (color_str == "green")   rgb = 0x00FF00;
-              else if (color_str == "blue")    rgb = 0x3399FF;
-              else if (color_str == "yellow")  rgb = 0xFFFF00;
-              else if (color_str == "orange")  rgb = 0xFF8800;
-              else if (color_str == "cyan")    rgb = 0x00FFFF;
-              else if (color_str == "magenta") rgb = 0xFF00FF;
-              else if (color_str == "black")   rgb = 0x000000;
-              else if (color_str == "white")   rgb = 0xFFFFFF;
-              else {
-                char *end = nullptr;
-                uint32_t parsed = strtoul(color_str.c_str(), &end, 16);
-                if (end != color_str.c_str()) {
-                  rgb = parsed & 0xFFFFFF;
-                }
-              }
-            }
-
             // LIFO Queue: prepend new notification at index 0
             id(notif_texts).insert(id(notif_texts).begin(), std::string(message.c_str()));
-            id(notif_icons).insert(id(notif_icons).begin(), std::string(icon.c_str()));
-            id(notif_colors).insert(id(notif_colors).begin(), rgb);
+            id(notif_critical).insert(id(notif_critical).begin(), critical ? 1 : 0);
 
             // Keep maximum 10 notifications in history
             while (id(notif_texts).size() > 10) {
               id(notif_texts).pop_back();
-              id(notif_icons).pop_back();
-              id(notif_colors).pop_back();
+              id(notif_critical).pop_back();
             }
 
             id(current_notif_idx) = 0;
@@ -119,24 +103,134 @@ api:
 
             ESP_LOGI(
               "notify",
-              "Notification received: icon=%s timeout=%ds message=%s",
-              icon.c_str(), (int) timeout, message.c_str()
+              "Notification received: critical=%s timeout=%ds message=%s",
+              critical ? "true" : "false", (int) timeout, message.c_str()
             );
 
-        - script.stop: notification_timeout
-        - script.execute: show_notification_transition
         - script.execute: update_badge_ui
-        - light.turn_on:
-            id: display_backlight
-            transition_length: 250ms
-        - script.execute: reset_sleep_timer
         - if:
             condition:
-              lambda: 'return timeout > 0;'
+              lambda: 'return !id(dnd_mode).state || critical;'
             then:
-              - script.execute:
-                  id: notification_timeout
-                  timeout_sec: !lambda 'return timeout;'
+              - script.stop: notification_timeout
+              - script.stop: reset_page_timeout
+              - script.execute: show_notification_transition
+              - if:
+                  condition:
+                    lambda: 'return id(dnd_mode).state;'
+                  then:
+                    - light.turn_on:
+                        id: display_backlight
+                        brightness: ${dnd_brightness}
+                        transition_length: 250ms
+                  else:
+                    - light.turn_on:
+                        id: display_backlight
+                        transition_length: 250ms
+              - script.execute: reset_sleep_timer
+              - if:
+                  condition:
+                    lambda: 'return timeout > 0;'
+                  then:
+                    - script.execute:
+                        id: notification_timeout
+                        timeout_sec: !lambda 'return timeout;'
+
+    - action: clear_notifications
+      then:
+        - lambda: |-
+            id(notif_texts).clear();
+            id(notif_critical).clear();
+            id(current_notif_idx) = 0;
+            ESP_LOGI("notify", "Notification queue cleared via Home Assistant action");
+        - script.stop: notification_timeout
+        - script.stop: reset_page_timeout
+        - script.execute: update_notification_ui
+        - script.execute: update_badge_ui
+        - lvgl.page.show:
+            id: home_page
+            animation: FADE_IN
+            time: 180ms
+
+    - action: update_widget
+      variables:
+        slot: int
+        title: string
+        value: string
+        subtitle: string
+        percent: int
+        alert: bool
+      then:
+        - lambda: |-
+            if (id(widget_active).size() < 8) {
+              id(widget_active).assign(8, 0);
+              id(widget_titles).assign(8, "DEVICE INFO");
+              id(widget_values).assign(8, "--");
+              id(widget_subtitles).assign(8, "Waiting for HA");
+              id(widget_percents).assign(8, -1);
+              id(widget_alerts).assign(8, 0);
+            }
+
+            int s = slot;
+            if (s < 1) s = 1;
+            if (s > 8) s = 8;
+            const int idx = s - 1;
+
+            bool had_any = false;
+            for (int i = 0; i < 8; i++) {
+              if (id(widget_active)[i] != 0) {
+                had_any = true;
+                break;
+              }
+            }
+            if (!had_any) {
+              id(current_widget_slot) = idx;
+            }
+
+            id(widget_active)[idx] = 1;
+            if (title.empty()) {
+              char tbuf[16];
+              snprintf(tbuf, sizeof(tbuf), "WIDGET %d", s);
+              id(widget_titles)[idx] = std::string(tbuf);
+            } else {
+              id(widget_titles)[idx] = std::string(title.c_str());
+            }
+            id(widget_values)[idx] = value.empty() ? std::string("--") : std::string(value.c_str());
+            id(widget_subtitles)[idx] = std::string(subtitle.c_str());
+            if (percent < 0) {
+              id(widget_percents)[idx] = -1;
+            } else if (percent > 100) {
+              id(widget_percents)[idx] = 100;
+            } else {
+              id(widget_percents)[idx] = percent;
+            }
+            id(widget_alerts)[idx] = alert ? 1 : 0;
+
+            ESP_LOGI(
+              "widget",
+              "Widget slot %d updated: title=%s value=%s percent=%d alert=%s",
+              s,
+              id(widget_titles)[idx].c_str(),
+              id(widget_values)[idx].c_str(),
+              id(widget_percents)[idx],
+              alert ? "true" : "false"
+            );
+        - script.execute: update_widget_ui
+
+    - action: clear_widgets
+      then:
+        - lambda: |-
+            id(widget_active).assign(8, 0);
+            id(widget_titles).assign(8, "DEVICE INFO");
+            id(widget_values).assign(8, "--");
+            id(widget_subtitles).assign(8, "Waiting for HA");
+            id(widget_percents).assign(8, -1);
+            id(widget_alerts).assign(8, 0);
+            id(current_widget_slot) = 0;
+            id(last_widget_percent) = -2;
+            id(last_widget_alert) = -1;
+            ESP_LOGI("widget", "All widget slots cleared via Home Assistant action");
+        - script.execute: update_widget_ui
 
 ota:
   - platform: esphome
@@ -249,20 +343,25 @@ light:
     on_turn_off:
       then:
         - script.stop: notification_timeout
+        - script.stop: reset_page_timeout
         - lvgl.page.show:
             id: home_page
 
 # ==============================================================================
-# 3. AUDIO PIPELINE & MEDIA PLAYER
+# 3. AUDIO PIPELINE, VOICE ASSISTANT & MEDIA PLAYER
 # ==============================================================================
+# NOTE: On ES8311 in ESPHome, `use_microphone: false` selects the analog mic
+# PGA input path wired on this PCB (`true` enables PDM DMIC and causes silence).
 audio_dac:
   - platform: es8311
     id: es8311_dac
     i2c_id: i2c_audio
     address: 0x18
-    sample_rate: 24000
+    sample_rate: 16000
     bits_per_sample: 16bit
     use_mclk: true
+    use_microphone: false
+    mic_gain: ${mic_gain}
 
 i2s_audio:
   - id: i2s_out
@@ -272,11 +371,43 @@ i2s_audio:
     i2s_lrclk_pin:
       number: GPIO45
       ignore_strapping_warning: true
+    full_duplex: true
+
+# Do Not Disturb mode: dims active backlight, mutes TTS amplifier, and suppresses
+# non-critical screen wake while still recording incoming alerts in the LIFO queue.
+switch:
+  - platform: template
+    id: dnd_mode
+    name: "Do Not Disturb"
+    icon: "mdi:moon-waning-crescent"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(display_backlight).current_values.is_on();'
+            then:
+              - light.turn_on:
+                  id: display_backlight
+                  brightness: ${dnd_brightness}
+                  transition_length: 300ms
+        - script.execute: update_battery_ui
+    on_turn_off:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(display_backlight).current_values.is_on();'
+            then:
+              - light.turn_on:
+                  id: display_backlight
+                  brightness: 1.0
+                  transition_length: 300ms
+        - script.execute: update_battery_ui
 
 # Amplifier enable pin:
 # Kept internal and managed dynamically by the media player to save battery and
 # eliminate idle background hiss during standby.
-switch:
   - platform: gpio
     id: audio_amp
     name: "Audio Amplifier"
@@ -286,6 +417,38 @@ switch:
       ignore_strapping_warning: true
     restore_mode: ALWAYS_OFF
 
+  - platform: template
+    id: mic_mute
+    name: "Mute Microphone"
+    icon: "mdi:microphone-off"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      then:
+        - script.stop: rearm_wake_word
+        - micro_wake_word.stop:
+        - if:
+            condition:
+              voice_assistant.is_running:
+            then:
+              - voice_assistant.stop:
+        - script.execute: update_battery_ui
+    on_turn_off:
+      then:
+        - script.execute: rearm_wake_word
+        - script.execute: update_battery_ui
+
+# ES8311 analog microphone captured over I2S DIN (GPIO10) at 16 kHz / 16-bit
+microphone:
+  - platform: i2s_audio
+    id: mic_hardware
+    i2s_audio_id: i2s_out
+    adc_type: external
+    i2s_din_pin: GPIO10
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+
 speaker:
   - platform: i2s_audio
     id: speaker_hardware
@@ -293,7 +456,7 @@ speaker:
     i2s_dout_pin: GPIO8
     dac_type: external
     audio_dac: es8311_dac
-    sample_rate: 24000
+    sample_rate: 16000
     bits_per_sample: 16bit
     channel: mono
     buffer_duration: 50ms
@@ -313,17 +476,141 @@ media_player:
     announcement_pipeline:
       speaker: speaker_hardware
       format: WAV
-      sample_rate: 24000
+      sample_rate: 16000
       num_channels: 1
 
-    # Dynamic power gating: enables amplifier only during active playback
+    # Dynamic power gating: enables amplifier during playback when DND is off,
+    # or during an active user-initiated voice assistant session.
     on_announcement:
-      - switch.turn_on: audio_amp
+      - if:
+          condition:
+            or:
+              - lambda: 'return !id(dnd_mode).state;'
+              - voice_assistant.is_running:
+          then:
+            - switch.turn_on: audio_amp
     on_play:
-      - switch.turn_on: audio_amp
+      - if:
+          condition:
+            lambda: 'return !id(dnd_mode).state;'
+          then:
+            - switch.turn_on: audio_amp
     on_idle:
       - delay: 1000ms
       - switch.turn_off: audio_amp
+
+micro_wake_word:
+  id: mww
+  microphone: mic_hardware
+  stop_after_detection: true
+  task_stack_in_psram: true
+  models:
+    - model: ${wake_word_model}
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: mic_hardware
+  media_player: speaker_media_player
+  micro_wake_word: mww
+  use_wake_word: false
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  on_client_connected:
+    - script.execute: rearm_wake_word
+  on_client_disconnected:
+    - script.stop: rearm_wake_word
+    - micro_wake_word.stop:
+  on_listening:
+    - script.stop: voice_return_home
+    - script.stop: reset_sleep_timer
+    - script.stop: notification_timeout
+    - script.stop: reset_page_timeout
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0x00E5FF
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "LISTENING"
+        text_color: 0x00E5FF
+    - lvgl.label.update:
+        id: voice_text_label
+        text: "Listening..."
+    - lvgl.page.show:
+        id: voice_page
+        animation: FADE_IN
+        time: 120ms
+    - if:
+        condition:
+          lambda: 'return id(dnd_mode).state;'
+        then:
+          - light.turn_on:
+              id: display_backlight
+              brightness: ${dnd_brightness}
+              transition_length: 150ms
+        else:
+          - light.turn_on:
+              id: display_backlight
+              transition_length: 150ms
+  on_stt_end:
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0xB388FF
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "THINKING"
+        text_color: 0xB388FF
+    - lvgl.label.update:
+        id: voice_text_label
+        text: !lambda 'return x.empty() ? std::string("Thinking...") : x;'
+  on_intent_start:
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0xB388FF
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "THINKING"
+        text_color: 0xB388FF
+  on_tts_start:
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0x00E676
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "SPEAKING"
+        text_color: 0x00E676
+    - lvgl.label.update:
+        id: voice_text_label
+        text: !lambda 'return x.empty() ? std::string("Speaking...") : x;'
+  on_end:
+    - script.execute:
+        id: voice_return_home
+        delay_ms: 1500
+    - script.execute: rearm_wake_word
+  on_error:
+    - lambda: |-
+        ESP_LOGW("voice", "Voice assistant error (%s): %s", code.c_str(), message.c_str());
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0xFF5252
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "ERROR"
+        text_color: 0xFF5252
+    - lvgl.label.update:
+        id: voice_text_label
+        text: !lambda 'return message.empty() ? code : message;'
+    - script.execute:
+        id: voice_return_home
+        delay_ms: 2500
+    - script.execute: rearm_wake_word
 
 # ==============================================================================
 # 4. SENSORS, FONTS & RUNTIME STATE
@@ -351,6 +638,9 @@ sensor:
       - clamp:
           min_value: 0
           max_value: 100
+    on_value:
+      then:
+        - script.execute: update_battery_ui
 
   - platform: wifi_signal
     id: wifi_signal_db
@@ -385,8 +675,10 @@ binary_sensor:
       - light.turn_on:
           id: display_backlight
           transition_length: 0ms
+      - script.execute: update_battery_ui
     on_release:
       - script.execute: reset_sleep_timer
+      - script.execute: update_battery_ui
 
 text_sensor:
   - platform: wifi_info
@@ -437,6 +729,12 @@ font:
     size: 70
     glyphs: "0123456789:"
 
+  # Large value readout for the dynamic device info widget page
+  - file: "gfonts://Roboto"
+    id: font_widget_value
+    size: 36
+    glyphs: " %+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz°"
+
   # General body text for notification messages and buttons
   - file: "gfonts://Roboto"
     id: font_text
@@ -448,23 +746,6 @@ font:
     id: font_debug
     size: 14
     glyphs: " !\"#%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÈÉÌÍÒÓÙÚàáèéìíòóùúÄÖÜäöü°–—_[]{}"
-
-  # High-resolution icons for full-screen notifications (52px)
-  - file: "gfonts://Material+Symbols+Outlined"
-    id: font_icon
-    size: 52
-    glyphs:
-      - "\U0000E002"  # warning
-      - "\U0000E88E"  # info
-      - "\U0000E813"  # sentiment_satisfied
-      - "\U0000E88A"  # home
-      - "\U0000F088"  # window
-      - "\U0000E846"  # thermometer
-      - "\U0000E90F"  # lightbulb
-      - "\U0000E897"  # lock
-      - "\U0000E898"  # lock_open
-      - "\U0000E7F4"  # notifications
-      - "\U0000E872"  # delete
 
   # Compact icons for the standby weather widget & notification badge (26px)
   - file: "gfonts://Material+Symbols+Outlined"
@@ -487,18 +768,64 @@ globals:
     type: std::vector<std::string>
     restore_value: no
 
-  - id: notif_icons
-    type: std::vector<std::string>
-    restore_value: no
-
-  - id: notif_colors
-    type: std::vector<uint32_t>
+  - id: notif_critical
+    type: std::vector<uint8_t>
     restore_value: no
 
   - id: current_notif_idx
     type: int
     restore_value: no
     initial_value: "0"
+
+  - id: widget_active
+    type: std::vector<uint8_t>
+    restore_value: no
+
+  - id: widget_titles
+    type: std::vector<std::string>
+    restore_value: no
+
+  - id: widget_values
+    type: std::vector<std::string>
+    restore_value: no
+
+  - id: widget_subtitles
+    type: std::vector<std::string>
+    restore_value: no
+
+  - id: widget_percents
+    type: std::vector<int>
+    restore_value: no
+
+  - id: widget_alerts
+    type: std::vector<uint8_t>
+    restore_value: no
+
+  - id: current_widget_slot
+    type: int
+    restore_value: no
+    initial_value: "0"
+
+  - id: last_widget_percent
+    type: int
+    restore_value: no
+    initial_value: "-2"
+
+  - id: last_widget_alert
+    type: int
+    restore_value: no
+    initial_value: "-1"
+
+# Cached arc state prevents redundant full-circle 234x234 LVGL redraws
+  - id: last_arc_batt
+    type: int
+    restore_value: no
+    initial_value: "-1"
+
+  - id: last_arc_charging
+    type: int
+    restore_value: no
+    initial_value: "-1"
 
 # ==============================================================================
 # 5. SCRIPTS & LVGL USER INTERFACE
@@ -547,12 +874,49 @@ script:
                 else:
                   - lvgl.page.show:
                       id: home_page
-                  - light.turn_on:
-                      id: display_backlight
-                      transition_length: 250ms
+                  - if:
+                      condition:
+                        lambda: 'return id(dnd_mode).state;'
+                      then:
+                        - light.turn_on:
+                            id: display_backlight
+                            brightness: ${dnd_brightness}
+                            transition_length: 250ms
+                      else:
+                        - light.turn_on:
+                            id: display_backlight
+                            transition_length: 250ms
                   - script.execute: reset_sleep_timer
 
-  # Updates the icon, message text, and counter labels for the active notification
+  # Safely re-arms on-device wake word detection after HA connects or a session ends
+  - id: rearm_wake_word
+    mode: restart
+    then:
+      - delay: 500ms
+      - if:
+          condition:
+            and:
+              - switch.is_off: mic_mute
+              - voice_assistant.connected:
+              - not:
+                  micro_wake_word.is_running:
+          then:
+            - micro_wake_word.start:
+
+  # Returns from the voice status screen back to standby clock after a short pause
+  - id: voice_return_home
+    mode: restart
+    parameters:
+      delay_ms: int
+    then:
+      - delay: !lambda 'return delay_ms;'
+      - lvgl.page.show:
+          id: home_page
+          animation: FADE_IN
+          time: 180ms
+      - script.execute: reset_sleep_timer
+
+  # Updates the message text, critical highlight color, and counter label
   - id: update_notification_ui
     mode: restart
     then:
@@ -561,42 +925,21 @@ script:
             lambda: 'return id(notif_texts).empty();'
           then:
             - lvgl.label.update:
-                id: notif_icon_label
-                text: ""
-            - lvgl.label.update:
                 id: notif_text_label
-                text: "No notifications"
+                text: "${empty_notifications_text}"
                 text_color: 0xFFFFFF
             - lvgl.label.update:
                 id: notif_counter_label
                 text: "0/0"
           else:
             - lvgl.label.update:
-                id: notif_icon_label
-                text: !lambda |-
-                  const auto &icon = id(notif_icons)[id(current_notif_idx)];
-                  if (icon == "warning")             return std::string("\uE002");
-                  if (icon == "info")                return std::string("\uE88E");
-                  if (icon == "sentiment_satisfied") return std::string("\uE813");
-                  if (icon == "home")                return std::string("\uE88A");
-                  if (icon == "window")              return std::string("\uF088");
-                  if (icon == "thermometer")         return std::string("\uE846");
-                  if (icon == "lightbulb")           return std::string("\uE90F");
-                  if (icon == "lock")                return std::string("\uE897");
-                  if (icon == "lock_open")           return std::string("\uE898");
-                  if (icon == "notifications")       return std::string("\uE7F4");
-                  if (icon == "delete")              return std::string("\uE872");
-                  return std::string("\uE7F4"); // Fallback: notification bell
-                text_color: !lambda |-
-                  const uint32_t rgb = id(notif_colors)[id(current_notif_idx)];
-                  return Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
-
-            - lvgl.label.update:
                 id: notif_text_label
                 text: !lambda 'return id(notif_texts)[id(current_notif_idx)];'
                 text_color: !lambda |-
-                  const uint32_t rgb = id(notif_colors)[id(current_notif_idx)];
-                  return Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+                  if (id(notif_critical)[id(current_notif_idx)] != 0) {
+                    return Color(0xFF, 0x6B, 0x6B);
+                  }
+                  return Color(0xFF, 0xFF, 0xFF);
 
             - lvgl.label.update:
                 id: notif_counter_label
@@ -611,18 +954,15 @@ script:
                   );
                   return std::string(buf);
 
-  # Visual white flash transition between notifications (80ms flash effect)
+  # Smooth fade transition when presenting a notification card
   - id: show_notification_transition
     mode: restart
     then:
-      - lvgl.page.show:
-          id: transition_page
-          animation: NONE
-      - delay: 80ms
       - script.execute: update_notification_ui
       - lvgl.page.show:
           id: notifications_page
-          animation: NONE
+          animation: FADE_IN
+          time: 150ms
 
   # Auto-dismiss timeout: returns to the clock home page after timeout_sec expires
   - id: notification_timeout
@@ -677,6 +1017,16 @@ script:
             snprintf(buf, sizeof(buf), "%.1f°C", id(ha_weather_temp).state);
             return std::string(buf);
 
+  # Auto-returns to home clock after inactivity on widgets, notifications, debug, or modal pages
+  - id: reset_page_timeout
+    mode: restart
+    then:
+      - delay: ${page_return_timeout}
+      - lvgl.page.show:
+          id: home_page
+          animation: FADE_IN
+          time: 180ms
+
   # Updates the digital clock on home page (event-driven)
   - id: update_clock_ui
     mode: restart
@@ -697,6 +1047,62 @@ script:
           text: !lambda |-
             if (id(notif_texts).empty()) return std::string("");
             return std::string("\uE7F4"); // Small notification bell icon
+
+  # Updates circular battery bezel arc (only when value/charge changes) and status cue
+  - id: update_battery_ui
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: |-
+              const float raw = id(battery_percentage).state;
+              int batt_int = -1;
+              if (!isnan(raw)) {
+                if (raw <= 0.0f) batt_int = 0;
+                else if (raw >= 100.0f) batt_int = 100;
+                else batt_int = (int) lroundf(raw);
+              }
+              const int chg_int = id(charging_sensor).state ? 1 : 0;
+              return (batt_int != id(last_arc_batt)) || (chg_int != id(last_arc_charging));
+          then:
+            - lambda: |-
+                const float raw = id(battery_percentage).state;
+                int batt_int = -1;
+                if (!isnan(raw)) {
+                  if (raw <= 0.0f) batt_int = 0;
+                  else if (raw >= 100.0f) batt_int = 100;
+                  else batt_int = (int) lroundf(raw);
+                }
+                id(last_arc_batt) = batt_int;
+                id(last_arc_charging) = id(charging_sensor).state ? 1 : 0;
+            - lvgl.arc.update:
+                id: battery_arc
+                value: !lambda |-
+                  if (id(last_arc_batt) < 0) return 0.0f;
+                  return (float) id(last_arc_batt);
+                indicator:
+                  arc_color: !lambda |-
+                    if (id(last_arc_batt) < 0) return Color(0x44, 0x44, 0x44);
+                    if (id(last_arc_charging) != 0) return Color(0x29, 0x79, 0xFF); // Blue: charging
+                    if (id(last_arc_batt) < 20) return Color(0xFF, 0x17, 0x44);     // Red: low battery
+                    if (id(last_arc_batt) < 50) return Color(0xFF, 0xB3, 0x00);     // Amber: medium
+                    return Color(0x00, 0xE6, 0x76);                                 // Green: healthy
+      - lvgl.label.update:
+          id: home_status_label
+          text: !lambda |-
+            const float batt = id(battery_percentage).state;
+            const bool charging = id(charging_sensor).state;
+            if (!isnan(batt) && !charging && batt < 20.0f) return std::string("LOW BATT");
+            if (id(dnd_mode).state) return std::string("DND");
+            if (id(mic_mute).state) return std::string("MIC OFF");
+            return std::string("");
+          text_color: !lambda |-
+            const float batt = id(battery_percentage).state;
+            const bool charging = id(charging_sensor).state;
+            if (!isnan(batt) && !charging && batt < 20.0f) return Color(0xFF, 0x52, 0x52);
+            if (id(dnd_mode).state) return Color(0x80, 0xD8, 0xFF);
+            if (id(mic_mute).state) return Color(0xFF, 0xAB, 0x40);
+            return Color(0x88, 0x88, 0x88);
 
   # Formats device diagnostics into a clean, centered layout with NaN guards
   - id: update_debug_page
@@ -760,13 +1166,138 @@ script:
             );
             return std::string(buf);
 
+  # Updates the active slot of the dynamic multi-widget carousel (slots 1-8)
+  - id: update_widget_ui
+    mode: restart
+    then:
+      - lambda: |-
+          if (id(widget_active).size() == 8) {
+            int cur = id(current_widget_slot);
+            if (cur < 0 || cur >= 8 || id(widget_active)[cur] == 0) {
+              for (int i = 0; i < 8; i++) {
+                if (id(widget_active)[i] != 0) {
+                  id(current_widget_slot) = i;
+                  break;
+                }
+              }
+            }
+          }
+      - lvgl.label.update:
+          id: widget_title_label
+          text: !lambda |-
+            if (id(widget_active).size() == 8) {
+              const int idx = id(current_widget_slot);
+              if (idx >= 0 && idx < 8 && id(widget_active)[idx] != 0) {
+                return id(widget_titles)[idx];
+              }
+            }
+            return std::string("DEVICE INFO");
+      - lvgl.label.update:
+          id: widget_value_label
+          text: !lambda |-
+            if (id(widget_active).size() == 8) {
+              const int idx = id(current_widget_slot);
+              if (idx >= 0 && idx < 8 && id(widget_active)[idx] != 0) {
+                return id(widget_values)[idx];
+              }
+            }
+            return std::string("--");
+          text_color: !lambda |-
+            if (id(widget_active).size() == 8) {
+              const int idx = id(current_widget_slot);
+              if (idx >= 0 && idx < 8 && id(widget_active)[idx] != 0 && id(widget_alerts)[idx] != 0) {
+                return Color(0xFF, 0x52, 0x52);
+              }
+            }
+            return Color(0xFF, 0xFF, 0xFF);
+      - lvgl.label.update:
+          id: widget_subtitle_label
+          text: !lambda |-
+            if (id(widget_active).size() == 8) {
+              const int idx = id(current_widget_slot);
+              if (idx >= 0 && idx < 8 && id(widget_active)[idx] != 0) {
+                return id(widget_subtitles)[idx];
+              }
+            }
+            return std::string("Waiting for HA");
+      - lambda: |-
+          lv_obj_t *dots[8] = {
+            id(widget_dot_0), id(widget_dot_1), id(widget_dot_2), id(widget_dot_3),
+            id(widget_dot_4), id(widget_dot_5), id(widget_dot_6), id(widget_dot_7)
+          };
+          int total = 0;
+          int active_pos = -1;
+          bool is_alert = false;
+          if (id(widget_active).size() == 8) {
+            for (int i = 0; i < 8; i++) {
+              if (id(widget_active)[i] != 0) {
+                if (i == id(current_widget_slot)) {
+                  active_pos = total;
+                  is_alert = (id(widget_alerts)[i] != 0);
+                }
+                total++;
+              }
+            }
+          }
+          const bool show_dots = (total > 1);
+          lv_obj_set_flag(id(widget_hint_label), LV_OBJ_FLAG_HIDDEN, show_dots);
+          lv_obj_set_flag(id(widget_dots_row), LV_OBJ_FLAG_HIDDEN, !show_dots);
+          for (int k = 0; k < 8; k++) {
+            const bool visible = show_dots && (k < total);
+            lv_obj_set_flag(dots[k], LV_OBJ_FLAG_HIDDEN, !visible);
+            if (visible) {
+              const bool active = (k == active_pos);
+              const int32_t sz = active ? 8 : 6;
+              lv_obj_set_size(dots[k], sz, sz);
+              lv_obj_set_style_radius(dots[k], sz / 2, 0);
+              const uint32_t hex = active ? (is_alert ? 0xFF5252 : 0x00E5FF) : 0x444444;
+              lv_obj_set_style_bg_color(dots[k], lv_color_hex(hex), 0);
+            }
+          }
+      - if:
+          condition:
+            lambda: |-
+              int cur_percent = -1;
+              int cur_alert = 0;
+              if (id(widget_active).size() == 8) {
+                const int idx = id(current_widget_slot);
+                if (idx >= 0 && idx < 8 && id(widget_active)[idx] != 0) {
+                  cur_percent = id(widget_percents)[idx];
+                  cur_alert = (int) id(widget_alerts)[idx];
+                }
+              }
+              return (cur_percent != id(last_widget_percent)) || (cur_alert != id(last_widget_alert));
+          then:
+            - lambda: |-
+                int cur_percent = -1;
+                int cur_alert = 0;
+                if (id(widget_active).size() == 8) {
+                  const int idx = id(current_widget_slot);
+                  if (idx >= 0 && idx < 8 && id(widget_active)[idx] != 0) {
+                    cur_percent = id(widget_percents)[idx];
+                    cur_alert = (int) id(widget_alerts)[idx];
+                  }
+                }
+                id(last_widget_percent) = cur_percent;
+                id(last_widget_alert) = cur_alert;
+            - lvgl.arc.update:
+                id: widget_arc
+                value: !lambda |-
+                  if (id(last_widget_percent) < 0) return 0.0f;
+                  return (float) id(last_widget_percent);
+                indicator:
+                  arc_color: !lambda |-
+                    if (id(last_widget_percent) < 0) return Color(0x33, 0x33, 0x33);
+                    if (id(last_widget_alert) != 0) return Color(0xFF, 0x52, 0x52);
+                    return Color(0x00, 0xE5, 0xFF);
+
 lvgl:
   displays:
     - my_display
 
-  # 12% buffer size keeps the draw buffer inside fast internal SRAM,
-  # avoiding PSRAM bus contention and screen tearing on SPI round displays.
-  buffer_size: 12%
+  # 25% buffer size (4 render stripes, ~28.8 KB in internal SRAM) cuts full-screen
+  # redraw and SPI DMA passes in half while keeping plenty of free SRAM.
+  buffer_size: 25%
   log_level: WARN
 
   touchscreens:
@@ -783,6 +1314,27 @@ lvgl:
       bg_opa: COVER
       scrollable: false
       widgets:
+        # Outer circular bezel ring showing battery level & charging/care status
+        - arc:
+            id: battery_arc
+            align: CENTER
+            width: 234
+            height: 234
+            min_value: 0
+            max_value: 100
+            value: 100
+            start_angle: 0
+            end_angle: 360
+            rotation: 270
+            adjustable: false
+            arc_width: 5
+            arc_color: 0x1A1A1A
+            arc_rounded: false
+            indicator:
+              arc_width: 5
+              arc_color: 0x00E676
+              arc_rounded: false
+
         # Notification Badge (Small icon above the clock when unread notifications exist)
         - label:
             id: notif_badge_label
@@ -829,23 +1381,63 @@ lvgl:
             clickable: false
             bg_opa: TRANSP
 
-      # Refresh clock, weather and badge whenever navigating to home
+        # Subtle status cue at bottom of circular dial (LOW BATT or DND)
+        - label:
+            id: home_status_label
+            text: ""
+            align: CENTER
+            y: 82
+            text_font: font_debug
+            text_color: 0x888888
+            clickable: false
+            bg_opa: TRANSP
+
+      # Refresh clock, weather, badge and battery ring whenever navigating to home
       on_load:
         then:
+          - script.stop: reset_page_timeout
           - script.execute: update_clock_ui
           - script.execute: update_weather_ui
           - script.execute: update_badge_ui
+          - script.execute: update_battery_ui
 
-      # Swipe down from clock: Open notification history
+      # Swipe down from clock: Open notification history carousel (shows empty state if none)
       on_swipe_down:
         then:
-          - if:
-              condition:
-                lambda: 'return !id(notif_texts).empty();'
-              then:
-                - lambda: 'id(current_notif_idx) = 0;'
-                - script.execute: show_notification_transition
-                - script.execute: reset_sleep_timer
+          - lambda: 'id(current_notif_idx) = 0;'
+          - script.execute: update_notification_ui
+          - lvgl.page.show:
+              id: notifications_page
+              animation: MOVE_BOTTOM
+              time: 180ms
+          - script.execute: reset_page_timeout
+          - script.execute: reset_sleep_timer
+
+      # Swipe up from clock: Open dynamic widget carousel (circular)
+      on_swipe_up:
+        then:
+          - lambda: |-
+              if (id(widget_active).size() == 8) {
+                int cur = id(current_widget_slot);
+                if (cur < 0 || cur >= 8 || id(widget_active)[cur] == 0) {
+                  id(current_widget_slot) = 0;
+                  for (int i = 0; i < 8; i++) {
+                    if (id(widget_active)[i] != 0) {
+                      id(current_widget_slot) = i;
+                      break;
+                    }
+                  }
+                }
+              } else {
+                id(current_widget_slot) = 0;
+              }
+          - script.execute: update_widget_ui
+          - lvgl.page.show:
+              id: widget_page
+              animation: MOVE_TOP
+              time: 180ms
+          - script.execute: reset_page_timeout
+          - script.execute: reset_sleep_timer
 
       # Double click on clock: Turn display on/off
       on_double_click:
@@ -864,10 +1456,11 @@ lvgl:
               id: debug_page
               animation: MOVE_TOP
               time: 180ms
+          - script.execute: reset_page_timeout
           - script.execute: reset_sleep_timer
 
     # --------------------------------------------------------------------------
-    # 2. NOTIFICATIONS PAGE (Icon, Message, and Position Counter)
+    # 2. NOTIFICATIONS PAGE (Message and Position Counter)
     # --------------------------------------------------------------------------
     - id: notifications_page
       bg_color: 0x000000
@@ -875,25 +1468,12 @@ lvgl:
       scrollable: false
       widgets:
         - label:
-            id: notif_icon_label
-            text: ""
-            align: TOP_MID
-            y: 10
-            width: 80
-            height: 58
-            text_align: CENTER
-            text_font: font_icon
-            text_color: 0xFFFFFF
-            clickable: false
-            bg_opa: TRANSP
-
-        - label:
             id: notif_text_label
-            text: "No notifications"
+            text: "${empty_notifications_text}"
             align: CENTER
-            y: 18
-            width: 210
-            height: 128
+            y: -6
+            width: 204
+            height: 160
             long_mode: WRAP
             text_align: CENTER
             text_font: font_text
@@ -912,46 +1492,58 @@ lvgl:
             clickable: false
             bg_opa: TRANSP
 
-      # Swipe Left: Older notification
+      # Swipe Left: Next/older notification (circular wrap-around)
       on_swipe_left:
         then:
           - if:
               condition:
-                lambda: 'return !id(notif_texts).empty() && id(current_notif_idx) < ((int) id(notif_texts).size() - 1);'
+                lambda: 'return id(notif_texts).size() > 1;'
               then:
-                - lambda: 'id(current_notif_idx)++;'
-                - script.execute: show_notification_transition
+                - script.stop: notification_timeout
+                - lambda: 'id(current_notif_idx) = (id(current_notif_idx) + 1) % (int) id(notif_texts).size();'
+                - script.execute: update_notification_ui
+                - script.execute: reset_page_timeout
                 - script.execute: reset_sleep_timer
 
-      # Swipe Right: Newer notification
+      # Swipe Right: Previous/newer notification (circular wrap-around)
       on_swipe_right:
         then:
           - if:
               condition:
-                lambda: 'return !id(notif_texts).empty() && id(current_notif_idx) > 0;'
+                lambda: 'return id(notif_texts).size() > 1;'
               then:
-                - lambda: 'id(current_notif_idx)--;'
-                - script.execute: show_notification_transition
+                - script.stop: notification_timeout
+                - lambda: |-
+                    const int n = (int) id(notif_texts).size();
+                    id(current_notif_idx) = (id(current_notif_idx) + n - 1) % n;
+                - script.execute: update_notification_ui
+                - script.execute: reset_page_timeout
                 - script.execute: reset_sleep_timer
 
       # Swipe Up: Return to clock home page
       on_swipe_up:
         then:
+          - script.stop: notification_timeout
           - lvgl.page.show:
               id: home_page
               animation: MOVE_TOP
               time: 180ms
           - script.execute: reset_sleep_timer
 
-      # Swipe Down: Open confirmation dialog to delete all notifications
+      # Swipe Down: Open confirmation modal to clear all notifications
       on_swipe_down:
         then:
-          - script.stop: notification_timeout
-          - lvgl.page.show:
-              id: delete_page
-              animation: MOVE_BOTTOM
-              time: 180ms
-          - script.execute: reset_sleep_timer
+          - if:
+              condition:
+                lambda: 'return !id(notif_texts).empty();'
+              then:
+                - script.stop: notification_timeout
+                - lvgl.page.show:
+                    id: delete_page
+                    animation: MOVE_BOTTOM
+                    time: 150ms
+                - script.execute: reset_page_timeout
+                - script.execute: reset_sleep_timer
 
       # Double click: Toggle screen backlight On / Off
       on_double_click:
@@ -1062,8 +1654,9 @@ lvgl:
             on_click:
               - lvgl.page.show:
                   id: notifications_page
-                  animation: MOVE_TOP
+                  animation: FADE_IN
                   time: 120ms
+              - script.execute: reset_page_timeout
               - script.execute: reset_sleep_timer
 
         # Confirm Button (Red: destructive action to clear all notifications)
@@ -1082,10 +1675,10 @@ lvgl:
             on_click:
               - lambda: |-
                   id(notif_texts).clear();
-                  id(notif_icons).clear();
-                  id(notif_colors).clear();
+                  id(notif_critical).clear();
                   id(current_notif_idx) = 0;
               - script.stop: notification_timeout
+              - script.stop: reset_page_timeout
               - script.execute: update_badge_ui
               - lvgl.page.show:
                   id: home_page
@@ -1099,10 +1692,323 @@ lvgl:
           - script.execute: toggle_display
 
     # --------------------------------------------------------------------------
-    # 5. WHITE FLASH TRANSITION PAGE
+    # 5. DYNAMIC DEVICE INFO WIDGET PAGE
     # --------------------------------------------------------------------------
-    - id: transition_page
-      bg_color: 0xFFFFFF
+    - id: widget_page
+      bg_color: 0x000000
       bg_opa: COVER
       scrollable: false
-      widgets: []
+      widgets:
+        - arc:
+            id: widget_arc
+            align: CENTER
+            width: 234
+            height: 234
+            min_value: 0
+            max_value: 100
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            rotation: 0
+            adjustable: false
+            clickable: false
+            arc_width: 6
+            arc_color: 0x1A1A1A
+            arc_rounded: false
+            indicator:
+              arc_width: 6
+              arc_color: 0x00E5FF
+              arc_rounded: false
+
+        - label:
+            id: widget_title_label
+            text: "DEVICE INFO"
+            align: TOP_MID
+            y: 44
+            width: 170
+            long_mode: DOT
+            text_align: CENTER
+            text_font: font_debug
+            text_color: 0x00E5FF
+            clickable: false
+            bg_opa: TRANSP
+
+        - label:
+            id: widget_value_label
+            text: "--"
+            align: CENTER
+            y: -6
+            width: 196
+            long_mode: DOT
+            text_align: CENTER
+            text_font: font_widget_value
+            text_color: 0xFFFFFF
+            clickable: false
+            bg_opa: TRANSP
+
+        - label:
+            id: widget_subtitle_label
+            text: "Waiting for HA"
+            align: CENTER
+            y: 42
+            width: 176
+            long_mode: WRAP
+            text_align: CENTER
+            text_font: font_debug
+            text_color: 0xAAAAAA
+            clickable: false
+            bg_opa: TRANSP
+
+        - label:
+            id: widget_hint_label
+            text: "Swipe down"
+            align: BOTTOM_MID
+            y: -18
+            text_font: font_debug
+            text_color: 0x555555
+            text_align: CENTER
+            clickable: false
+            bg_opa: TRANSP
+
+        - obj:
+            id: widget_dots_row
+            align: BOTTOM_MID
+            y: -18
+            width: SIZE_CONTENT
+            height: 12
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            clickable: false
+            hidden: true
+            layout:
+              type: FLEX
+              flex_flow: ROW
+              flex_align_main: CENTER
+              flex_align_cross: CENTER
+              pad_column: 6
+            widgets:
+              - obj:
+                  id: widget_dot_0
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_1
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_2
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_3
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_4
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_5
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_6
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+              - obj:
+                  id: widget_dot_7
+                  width: 6
+                  height: 6
+                  radius: 3
+                  bg_color: 0x444444
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  hidden: true
+
+      on_load:
+        then:
+          - script.execute: update_widget_ui
+
+      on_swipe_left:
+        then:
+          - lambda: |-
+              if (id(widget_active).size() == 8) {
+                const int cur = id(current_widget_slot);
+                for (int step = 1; step <= 8; step++) {
+                  const int j = (cur + step) % 8;
+                  if (id(widget_active)[j] != 0) {
+                    id(current_widget_slot) = j;
+                    break;
+                  }
+                }
+              }
+          - script.execute: update_widget_ui
+          - script.execute: reset_page_timeout
+          - script.execute: reset_sleep_timer
+
+      on_swipe_right:
+        then:
+          - lambda: |-
+              if (id(widget_active).size() == 8) {
+                const int cur = id(current_widget_slot);
+                for (int step = 1; step <= 8; step++) {
+                  const int j = (cur + 8 - step) % 8;
+                  if (id(widget_active)[j] != 0) {
+                    id(current_widget_slot) = j;
+                    break;
+                  }
+                }
+              }
+          - script.execute: update_widget_ui
+          - script.execute: reset_page_timeout
+          - script.execute: reset_sleep_timer
+
+      on_swipe_down:
+        then:
+          - lvgl.page.show:
+              id: home_page
+              animation: MOVE_BOTTOM
+              time: 180ms
+          - script.execute: reset_sleep_timer
+
+      on_double_click:
+        then:
+          - script.execute: toggle_display
+
+    # --------------------------------------------------------------------------
+    # 6. VOICE ASSISTANT STATUS PAGE (Assist / Gemini)
+    # --------------------------------------------------------------------------
+    - id: voice_page
+      bg_color: 0x000000
+      bg_opa: COVER
+      scrollable: false
+      widgets:
+        - arc:
+            id: voice_arc
+            align: CENTER
+            width: 234
+            height: 234
+            min_value: 0
+            max_value: 100
+            value: 100
+            start_angle: 0
+            end_angle: 360
+            rotation: 270
+            adjustable: false
+            clickable: false
+            arc_width: 6
+            arc_color: 0x1A1A1A
+            arc_rounded: false
+            indicator:
+              arc_width: 6
+              arc_color: 0x00E5FF
+              arc_rounded: false
+
+        - label:
+            id: voice_status_label
+            text: "LISTENING"
+            align: TOP_MID
+            y: 34
+            width: 170
+            text_align: CENTER
+            text_font: font_debug
+            text_color: 0x00E5FF
+            clickable: false
+            bg_opa: TRANSP
+
+        - label:
+            id: voice_text_label
+            text: "Listening..."
+            align: CENTER
+            y: 4
+            width: 190
+            height: 124
+            long_mode: DOT
+            text_align: CENTER
+            text_font: font_text
+            text_line_space: 4
+            text_color: 0xFFFFFF
+            clickable: false
+            bg_opa: TRANSP
+
+        - label:
+            id: voice_hint_label
+            text: "Swipe up to cancel"
+            align: BOTTOM_MID
+            y: -18
+            text_font: font_debug
+            text_color: 0x555555
+            text_align: CENTER
+            clickable: false
+            bg_opa: TRANSP
+
+      on_swipe_up:
+        then:
+          - script.stop: voice_return_home
+          - if:
+              condition:
+                voice_assistant.is_running:
+              then:
+                - voice_assistant.stop:
+          - lvgl.page.show:
+              id: home_page
+              animation: MOVE_TOP
+              time: 180ms
+          - script.execute: reset_sleep_timer
+
+      on_double_click:
+        then:
+          - script.execute: toggle_display

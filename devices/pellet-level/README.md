@@ -23,12 +23,12 @@ flowchart LR
     TOF["VL53L0X Laser ToF<br>(940nm Optical Ranging)"]
     D1["Wemos D1 Mini<br>(ESP8266 Dual-Stage Filter)"]
     HA["Home Assistant<br>(Dashboard & Automations)"]
-    SD["Smart Display ESP32-S3<br>(Visual Alert & TTS Speaker)"]
+    NOTIF["Alerts & Dashboard<br>(Mobile Push & Lovelace)"]
 
     TOF -->|"I2C @ 100kHz<br>(Raw Distance m)"| D1
     D1 -->|"Native API<br>(Level %, Weight kg, Reserve Alert)"| HA
     HA -->|"Live Calibration<br>(Full/Empty m, Capacity kg)"| D1
-    HA -->|"Low Pellet Alert<br>(Card + Voice TTS)"| SD
+    HA -->|"Low Pellet Alert<br>(Push & Persistent Alerts)"| NOTIF
 ```
 
 ---

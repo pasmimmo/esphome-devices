@@ -2,7 +2,7 @@
 
 > **[English](../../README.md)** | **Italiano**
 
-Firmware open-source modulare basato su **ESPHome** per **Wemos D1 Mini (ESP8266)** e sensore laser **VL53L0X Time-of-Flight (ToF)**, progettato per monitorare livello percentuale, peso residuo in chilogrammi e allarmi di riserva del serbatoio stufa a pellet in **Home Assistant** (con integrazione opzionale verso **Smart Display ESP32-S3**).
+Firmware open-source modulare basato su **ESPHome** per **Wemos D1 Mini (ESP8266)** e sensore laser **VL53L0X Time-of-Flight (ToF)**, progettato per monitorare livello percentuale, peso residuo in chilogrammi e allarmi di riserva del serbatoio stufa a pellet in **Home Assistant**.
 
 ---
 

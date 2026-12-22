@@ -12,7 +12,7 @@
 [![Hardware](https://img.shields.io/badge/Hardware-SP--ESP32--S3--1.28--BOX-orange.svg)](https://it.aliexpress.com/item/1005008821384965.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
-**Smart Display** is a modular, open-source firmware based on **ESPHome** and **LVGL 8** designed for the **SP-ESP32-S3-1.28-BOX** circular smart display.
+**Smart Display** is a modular, open-source firmware based on **ESPHome** and **LVGL 9** designed for the **SP-ESP32-S3-1.28-BOX** circular smart display.
 
 It repurposes the popular AliExpress [Xiaozhi AI desktop box](https://it.aliexpress.com/item/1005008821384965.html) (originally running cloud-locked firmware from [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)) into a **100% local, private Home Assistant notification display, standby clock, live weather widget, passive Bluetooth proxy, and TTS voice speaker**.
 
@@ -48,14 +48,16 @@ flowchart LR
 
 | Standby Clock & Weather | Notification Card | Modal Confirmation | System Diagnostics |
 | :---: | :---: | :---: | :---: |
-| Event-driven clock with live weather & unread alert badge | Preemptive LIFO alert with Material Symbol icon | Destructive action confirmation with color-coded buttons | IP address, Wi-Fi RSSI (dBm), battery gauge & uptime |
+| Event-driven clock with live weather & unread alert badge | Preemptive LIFO alert with optional critical highlight | Destructive action confirmation with color-coded buttons | IP address, Wi-Fi RSSI (dBm), battery gauge & uptime |
 
 ---
 
 ## Key Features
 
-* **Smooth Circular UI (LVGL 8)**: Built for the 240x240 GC9A01A round IPS display over 80 MHz SPI with SRAM-resident draw buffers.
-* **LIFO 10-Item Notification Queue**: Stores up to 10 notifications in an interactive card carousel with Material Symbols icons and configurable text colors.
+* **Smooth Circular UI (LVGL 9)**: Built for the 240x240 GC9A01A round IPS display over 80 MHz SPI with SRAM-resident draw buffers.
+* **LIFO 10-Item Notification Queue**: Stores up to 10 notifications in a centered carousel with `critical` highlight support and remote `clear_notifications`.
+* **Dynamic Multi-Slot Widget Carousel (Slots 1–8)**: Swipe up from the standby clock to browse up to 8 independent circular 0–100% gauges in a circular carousel with smartwatch-style pagination dots, driven live from Home Assistant (`esphome.smart_display_update_widget`, plus `esphome.smart_display_clear_widgets`).
+* **Voice Assistant (`okay_nabu` + Assist / Gemini)**: Full-duplex 16 kHz ES8311 analog mic (`GPIO10`), on-device `micro_wake_word`, Home Assistant `voice_assistant` pipeline, `Mute Microphone` privacy switch, and circular live status page (`LISTENING` / `THINKING` / `SPEAKING` / `ERROR`).
 * **Voice Announcements (TTS & Media Player)**: Built-in ES8311 DAC + I2S speaker integrated with Home Assistant's `announcement_pipeline`.
 * **Standby Clock + Live Weather**: Event-driven SNTP digital clock + live outdoor weather icon and temperature from Home Assistant.
 * **Unread Notification Badge**: Subtle amber bell indicator above the clock while notifications remain in the queue.
@@ -83,20 +85,32 @@ See the **[3-Step Quickstart Guide](docs/en/quickstart.md)** (or **[Guida Rapida
 
 ## Home Assistant Integration
 
-### 1. Sending a Notification
+### 1. Sending & Clearing Notifications
 ```yaml
 action: esphome.smart_display_send_notification
 data:
   message: "Front door was unlocked!"
-  icon: "lock_open"
-  text_color: "orange"
   timeout: 30
+  critical: false
 ```
 
-Supported icons: `notifications`, `warning`, `info`, `home`, `thermometer`, `window`, `lightbulb`, `lock`, `lock_open`, `sentiment_satisfied`, `delete`.
-Supported colors: `white`, `cyan`, `green`, `yellow`, `orange`, `red`, `magenta`, `blue`, or hex (`#FF9900`, `0xFF9900`, `FF9900`).
+Set `critical: true` to highlight the message in coral red and wake the screen even when **Do Not Disturb** is enabled. To clear all queued notifications remotely, call `esphome.smart_display_clear_notifications`.
 
-### 2. Playing TTS Voice Announcements
+### 2. Updating & Clearing the Multi-Slot Widget Carousel (`slot: 1..8`)
+```yaml
+action: esphome.smart_display_update_widget
+data:
+  slot: 1
+  title: "HOME BATTERY"
+  value: "82%"
+  subtitle: "Grid/Load 420 W"
+  percent: 82
+  alert: false
+```
+
+Unused slots are skipped automatically; call `esphome.smart_display_clear_widgets` to reset all 8 slots.
+
+### 3. Playing TTS Voice Announcements
 ```yaml
 action: tts.speak
 target:
@@ -106,7 +120,7 @@ data:
   message: "Laundry cycle is complete."
 ```
 
-### 3. Visual Automation Blueprint
+### 4. Visual Automation Blueprint
 Import [`blueprint/smart-display-notification.yaml`](blueprint/smart-display-notification.yaml) directly via Home Assistant:
 
 [![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fpasmimmo%2Fesphome-devices%2Fblob%2Fmain%2Fdevices%2Fsmart-display%2Fblueprint%2Fsmart-display-notification.yaml)
@@ -120,28 +134,38 @@ Ready-to-use examples are in [`examples/home-assistant/`](examples/home-assistan
 ```mermaid
 flowchart TD
     Clock["Standby Clock & Weather"]
-    Notifs["Notification Cards (Swipe Left / Right)"]
+    Widget["Widget Carousel (Slots 1-8, circular)"]
+    Notifs["Notification Carousel (LIFO, circular)"]
     Modal["Clear Confirmation (Tap YES or NO)"]
     Diag["Diagnostics Screen (IP, Wi-Fi, Battery)"]
 
+    Clock -->|"Swipe Up"| Widget
+    Widget -->|"Swipe Down (or 5m timeout)"| Clock
     Clock -->|"Swipe Down (or new alert)"| Notifs
-    Notifs -->|"Swipe Up"| Clock
+    Notifs -->|"Swipe Up (or 5m timeout)"| Clock
     Notifs -->|"Swipe Down"| Modal
     Modal -->|"Tap 'NO'"| Notifs
     Modal -->|"Tap 'YES'"| Clock
     Clock -->|"Long Press (0.8s)"| Diag
-    Diag -->|"Swipe Up / Down"| Clock
+    Diag -->|"Swipe Up / Down (or 5m timeout)"| Clock
 ```
 
 | Gesture | Screen | Action |
 | :--- | :--- | :--- |
-| **Swipe Down** | Standby Clock | Open latest notification card |
+| **Swipe Down** | Standby Clock | Open Notification Carousel (LIFO queue, or `"No notifications"` if empty) |
+| **Swipe Left / Right** | Notifications | Browse notification history circularly (wrap-around) |
 | **Swipe Up** | Notifications | Return to Standby Clock |
-| **Swipe Left / Right** | Notifications | Browse 10-card notification history |
 | **Swipe Down** | Notifications | Open confirmation modal to clear all notifications |
+| **Swipe Up** | Standby Clock | Open Multi-Slot Widget Carousel (`update_widget`, slots 1–8) |
+| **Swipe Left / Right** | Widget Carousel | Browse active slots circularly (wrap-around) |
+| **Swipe Down** | Widget Carousel | Return to Standby Clock |
+| **Swipe Up** | Voice Assistant | Cancel active voice session and return to Standby Clock |
 | **Long Press (0.8s)** | Standby Clock | Open circular System Diagnostics screen |
 | **Swipe Up / Down** | Diagnostics | Return to Standby Clock |
 | **Double Tap** | Anywhere | Toggle display backlight sleep / wake |
+
+> [!NOTE]
+> Any secondary screen (Widgets, Notifications, Diagnostics, or Clear confirmation modal) automatically returns to the Standby Clock after **`page_return_timeout`** (`300s` / 5 min default) without touch input. Incoming Home Assistant notifications honor their own `timeout` parameter (`0` = persistent until dismissed).
 
 ---
 
@@ -149,7 +173,7 @@ flowchart TD
 
 | Language | Guides |
 | :--- | :--- |
-| **English** | [Quickstart](docs/en/quickstart.md) · [Hardware & 19-GPIO Pinout](docs/en/hardware.md) · [Architecture Decisions (ADR)](docs/en/architecture-decisions.md) · [Bluetooth Proxy](docs/en/bluetooth-proxy.md) · [Troubleshooting](docs/en/troubleshooting.md) |
+| **English** | [Quickstart](docs/en/quickstart.md) · [Hardware & 20-GPIO Pinout](docs/en/hardware.md) · [Architecture Decisions (ADR)](docs/en/architecture-decisions.md) · [Bluetooth Proxy](docs/en/bluetooth-proxy.md) · [Troubleshooting](docs/en/troubleshooting.md) |
 | **Italiano** | [Panoramica](docs/it/readme.md) · [Guida Rapida](docs/it/quickstart.md) · [Hardware e Pinout](docs/it/hardware.md) · [Bluetooth Proxy](docs/it/bluetooth-proxy.md) · [Risoluzione Problemi](docs/it/troubleshooting.md) |
 | **Community** | [devices.esphome.io Submission](docs/en/community/devices-esphome-io-submission.md) · [Home Assistant Community Post](docs/en/community/home-assistant-community-post.md) |
 

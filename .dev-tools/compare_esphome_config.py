@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Compare two resolved ``esphome config`` YAML outputs semantically.
 
 Compares mappings order-insensitively (since ESPHome package merging preserves

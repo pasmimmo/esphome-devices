@@ -1,140 +1,124 @@
 # ==============================================================================
-# Pellet Level Monitor - Home Assistant Automation Examples
+# Pellet Level Monitor - Home Assistant Basic Automation Examples
 # ==============================================================================
 # Modern Home Assistant 2026.12+ YAML syntax (triggers/conditions/actions)
-# integrating `pellet-level` with:
-# - Smart Display ESP32-S3 (`esphome.smart_display_send_notification` + TTS)
-# - Home Assistant Companion App (`notify.notify`)
-# - Optical lens maintenance & automatic refill detection
+# using built-in Home Assistant notifications (mobile push & persistent alerts).
+#
+# How to import:
+#   - `/config/automations.yaml`: append any `- id: ...` block below.
+#   - UI YAML Editor (+ Create Automation -> Edit in YAML): copy a single block
+#     starting from `alias:` (omit `- id: ...` and unindent by 2 spaces).
 # ==============================================================================
 
-automation:
-  # ----------------------------------------------------------------------------
-  # 1. Low Pellet Reserve Alert (Smart Display UI + TTS + Mobile Push)
-  # ----------------------------------------------------------------------------
-  - id: pellet_low_reserve_alert
-    alias: "Pellet Stove - Low Reserve Alert"
-    description: "Alerts via Smart Display, TTS voice, and smartphone when pellet level hits reserve."
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.pellet_level_low_reserve
-        from: "off"
-        to: "on"
-        for:
-          minutes: 2
-    actions:
-      # 1. Visual alert card on Smart Display ESP32-S3
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Low Pellet Reserve! Level at {{ states('sensor.pellet_level_level') }}%
-            ({{ states('sensor.pellet_level_remaining') }} kg remaining).
-          icon: "thermometer"
-          text_color: "orange"
-          timeout: 120
+# ------------------------------------------------------------------------------
+# 1. Low Pellet Reserve Alert (Mobile Push + Persistent Notification)
+# ------------------------------------------------------------------------------
+- id: pellet_low_reserve_alert
+  alias: "Pellet Stove - Low Reserve Alert"
+  description: "Sends a smartphone push and persistent alert when pellet level hits reserve."
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.pellet_level_low_reserve
+      from: "off"
+      to: "on"
+      for:
+        minutes: 2
+  actions:
+    - action: notify.notify
+      data:
+        title: "Pellet Stove Reserve Low"
+        message: >
+          Hopper level is at {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          (~{{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg remaining). Please refill soon!
 
-      # 2. Push notification to smartphone
-      - action: notify.notify
-        data:
-          title: "Pellet Stove Reserve Low"
-          message: >
-            Hopper level is at {{ states('sensor.pellet_level_level') }}%
-            (~{{ states('sensor.pellet_level_remaining') }} kg remaining). Please refill soon!
+    - action: persistent_notification.create
+      data:
+        notification_id: pellet_low_reserve
+        title: "Pellet Stove Reserve Low"
+        message: >
+          Hopper level dropped to {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg remaining).
 
-      # 3. Voice announcement on Smart Display speaker (daytime only)
-      # Replace tts.piper with your configured TTS engine entity if different.
-      - condition: time
-        after: "08:00:00"
-        before: "22:00:00"
-      - action: tts.speak
-        target:
-          entity_id: tts.piper
-        data:
-          media_player_entity_id: media_player.smart_display_speaker
-          message: >
-            Attention, the pellet hopper is in reserve. Approximately
-            {{ states('sensor.pellet_level_remaining') }} kilograms remaining.
+# ------------------------------------------------------------------------------
+# 2. Automatic Refill Detection
+# ------------------------------------------------------------------------------
+- id: pellet_refill_detected
+  alias: "Pellet Stove - Automatic Refill Detection"
+  description: "Detects when the hopper is refilled above 85% with a 2-hour cooldown guard."
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.pellet_level_level
+      above: 85
+      for:
+        minutes: 1
+  conditions:
+    - condition: template
+      value_template: >
+        {{ trigger.from_state is not none
+           and trigger.from_state.state not in ['unknown', 'unavailable']
+           and (trigger.from_state.state | float(100)) <= 85 }}
+    - condition: template
+      value_template: >
+        {{ this.attributes.last_triggered is none
+           or (now() - this.attributes.last_triggered) > timedelta(hours=2) }}
+  actions:
+    - action: persistent_notification.dismiss
+      data:
+        notification_id: pellet_low_reserve
 
-  # ----------------------------------------------------------------------------
-  # 2. Automatic Refill Detection
-  # ----------------------------------------------------------------------------
-  - id: pellet_refill_detected
-    alias: "Pellet Stove - Automatic Refill Detection"
-    description: "Detects when the hopper is refilled above 85% with a 2-hour cooldown guard."
-    mode: single
-    triggers:
-      - trigger: numeric_state
-        entity_id: sensor.pellet_level_level
-        above: 85
-        for:
-          minutes: 1
-    conditions:
-      - condition: template
-        value_template: >
-          {{ trigger.from_state is not none
-             and trigger.from_state.state not in ['unknown', 'unavailable']
-             and (trigger.from_state.state | float(100)) <= 85 }}
-      - condition: template
-        value_template: >
-          {{ this.attributes.last_triggered is none
-             or (now() - this.attributes.last_triggered) > timedelta(hours=2) }}
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Pellet hopper refilled to {{ states('sensor.pellet_level_level') }}%
-            ({{ states('sensor.pellet_level_remaining') }} kg).
-          icon: "sentiment_satisfied"
-          text_color: "green"
-          timeout: 30
+    - action: notify.notify
+      data:
+        title: "Pellet Hopper Refilled"
+        message: >
+          Hopper refilled to {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg).
 
-  # ----------------------------------------------------------------------------
-  # 3. Evening Pre-Ignition Hopper Check (17:30)
-  # ----------------------------------------------------------------------------
-  - id: pellet_evening_precheck
-    alias: "Pellet Stove - Evening Pre-Ignition Check"
-    description: "Warns at 17:30 if the hopper has less than 35% before evening heating starts."
-    mode: single
-    triggers:
-      - trigger: time
-        at: "17:30:00"
-    conditions:
-      - condition: numeric_state
-        entity_id: sensor.pellet_level_level
-        below: 35
-    actions:
-      - action: esphome.smart_display_send_notification
-        data:
-          message: >
-            Evening check: pellet level at {{ states('sensor.pellet_level_level') }}%.
-            Refill recommended before tonight.
-          icon: "info"
-          text_color: "yellow"
-          timeout: 60
+# ------------------------------------------------------------------------------
+# 3. Evening Pre-Ignition Hopper Check (17:30)
+# ------------------------------------------------------------------------------
+- id: pellet_evening_precheck
+  alias: "Pellet Stove - Evening Pre-Ignition Check"
+  description: "Warns at 17:30 if the hopper has less than 35% before evening heating starts."
+  mode: single
+  triggers:
+    - trigger: time
+      at: "17:30:00"
+  conditions:
+    - condition: numeric_state
+      entity_id: sensor.pellet_level_level
+      below: 35
+  actions:
+    - action: notify.notify
+      data:
+        title: "Evening Pellet Check"
+        message: >
+          Hopper level is at {{ states('sensor.pellet_level_level') | float(0) | round(0) }}%
+          ({{ states('sensor.pellet_level_remaining') | float(0) | round(1) }} kg). Refill recommended before tonight.
 
-  # ----------------------------------------------------------------------------
-  # 4. Optical Sensor Maintenance Alert (Dust on VL53L0X Lens / I2C Timeout)
-  # ----------------------------------------------------------------------------
-  - id: pellet_sensor_maintenance_alert
-    alias: "Pellet Stove - VL53L0X Optical Lens Maintenance"
-    description: "Notifies when the firmware flags Optical Sensor Fault or the distance entity goes unavailable."
-    mode: single
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.pellet_level_optical_sensor_fault
-        to: "on"
-      - trigger: state
-        entity_id: sensor.pellet_level_distance
-        to:
-          - "unavailable"
-          - "unknown"
-        for:
-          minutes: 15
-    actions:
-      - action: notify.notify
-        data:
-          title: "Pellet Sensor Maintenance Needed"
-          message: >
-            The VL53L0X laser sensor is reporting invalid optical readings or dust buildup.
-            Check wiring or gently wipe the optical aperture with a dry cloth.
+# ------------------------------------------------------------------------------
+# 4. Optical Sensor Maintenance Alert (Dust on VL53L0X Lens / I2C Timeout)
+# ------------------------------------------------------------------------------
+- id: pellet_sensor_maintenance_alert
+  alias: "Pellet Stove - VL53L0X Optical Lens Maintenance"
+  description: "Notifies when the firmware flags Optical Sensor Fault or the distance entity goes unavailable."
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.pellet_level_optical_sensor_fault
+      to: "on"
+    - trigger: state
+      entity_id: sensor.pellet_level_distance
+      to:
+        - "unavailable"
+        - "unknown"
+      for:
+        minutes: 15
+  actions:
+    - action: notify.notify
+      data:
+        title: "Pellet Sensor Maintenance Needed"
+        message: >
+          The VL53L0X laser sensor is reporting invalid optical readings or dust buildup.
+          Check wiring or gently wipe the optical aperture with a dry cloth.

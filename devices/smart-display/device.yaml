@@ -29,13 +29,16 @@ section_groups:
       - touchscreen
       - output
       - light
-  - title: "3. AUDIO PIPELINE & MEDIA PLAYER"
+  - title: "3. AUDIO PIPELINE, VOICE ASSISTANT & MEDIA PLAYER"
     keys:
       - audio_dac
       - i2s_audio
       - switch
+      - microphone
       - speaker
       - media_player
+      - micro_wake_word
+      - voice_assistant
   - title: "4. SENSORS, FONTS & RUNTIME STATE"
     keys:
       - sensor
