@@ -1,18 +1,19 @@
-# Smart Display: Repurposing the 1.28" ESP32-S3 Circular Box into a 100% Local Home Assistant Notification Display & TTS Speaker (ESPHome + LVGL 8)
+# Smart Display: Repurposing the 1.28" ESP32-S3 Circular Box into a 100% Local Home Assistant Display, Widget Hub & Voice Satellite (ESPHome + LVGL 9)
 
 **Category:** *Share your Projects!*  
-**Tags:** `esphome`, `esp32-s3`, `lvgl`, `bluetooth-proxy`, `smart-display`, `blueprints`
+**Tags:** `esphome`, `esp32-s3`, `lvgl`, `voice-assistant`, `bluetooth-proxy`, `smart-display`, `blueprints`
 
 ---
 
 Hey everyone!
 
-I wanted to share a project turning the cheap AliExpress circular desktop companion (**"Xiaozhi AI Desktop Bot"** / **`SP-ESP32-S3-1.28-BOX`**) into a **100% local, private Home Assistant desktop smart display** built with ESPHome and LVGL 8.
+I wanted to share a project turning the cheap AliExpress circular desktop companion (**"Xiaozhi AI Desktop Bot"** / **`SP-ESP32-S3-1.28-BOX`**) into a **100% local, private Home Assistant desktop smart display and voice satellite** built with ESPHome and LVGL 9.
 
 ## Key Features
-* **LVGL 8 Circular UI @ 80 MHz SPI**: Event-driven SNTP clock, live Home Assistant weather widget, unread notification badge, and touch gestures.
-* **LIFO 10-Item Notification Carousel**: Push visual cards with custom icons and colors directly from automations or the included Blueprint.
-* **TTS Voice Speaker + Dynamic Audio Power Gating (`GPIO46`)**: Built-in ES8311 DAC + speaker with automatic amplifier shutdown when idle (saving ~20mA and eliminating hiss).
+* **LVGL 9 Circular UI @ 80 MHz SPI**: Event-driven SNTP clock, live Home Assistant weather widget, bezel battery arc, Do Not Disturb mode, unread notification badge, and symmetric touch gestures.
+* **LIFO 10-Item Notification Carousel**: Push normal and critical alert cards directly from automations, the native API, or the included Blueprint.
+* **8-Slot Dynamic Widget Carousel**: Push custom telemetry cards (`title`, `value`, `subtitle`, `percent`, `alert`) with pagination dots that automatically skip unused slots.
+* **Local Assist Voice Satellite (`okay_nabu`) + TTS Speaker**: On-device `micro_wake_word` paired with Home Assistant `voice_assistant`, full-duplex 16 kHz ES8311 analog microphone capture, and built-in speaker with dynamic `GPIO46` amplifier power gating (saving ~20mA and eliminating hiss when idle).
 * **Passive Bluetooth Proxy**: Relays Xiaomi Mi Flora, BTHome, and BLE sensors without audio stuttering.
 * **1 kHz PWM Night Dimmer**: Exposed as a standard dimmable light entity in Home Assistant.
 

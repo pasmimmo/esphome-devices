@@ -13,7 +13,7 @@ difficulty: 2
 
 The **SP-ESP32-S3-1.28-BOX** (commonly sold on AliExpress as the "Xiaozhi AI Desktop Companion") is an all-in-one circular smart display in a spherical desktop enclosure.
 
-It features an ESP32-S3 SoC with 16MB Flash and 8MB Octal PSRAM, a 1.28" circular IPS LCD (GC9A01A over 80MHz SPI), CST816D capacitive touch screen, Everest ES8311 I2S audio DAC with an onboard Class-D speaker amplifier (NS4168), a rechargeable 1S LiPo battery with ADC monitoring, and USB-C connectivity.
+It features an ESP32-S3 SoC with 16MB Flash and 8MB Octal PSRAM, a 1.28" circular IPS LCD (GC9A01A over 80MHz SPI), CST816D capacitive touch screen, Everest ES8311 I2S audio codec with an onboard analog microphone and Class-D speaker amplifier (NS4168), a rechargeable 1S LiPo battery with ADC monitoring, and USB-C connectivity.
 
 ## Product Images
 
@@ -32,6 +32,7 @@ It features an ESP32-S3 SoC with 16MB Flash and 8MB Octal PSRAM, a 1.28" circula
 | GPIO7 | Touch I2C SCL | CST816D Dedicated I2C Clock (400kHz) |
 | GPIO8 | I2S DOUT | Digital Audio Data to Speaker / ES8311 |
 | GPIO9 | I2S BCLK | ES8311 Bit Clock |
+| GPIO10 | I2S DIN | Digital Audio Data from Microphone / ES8311 |
 | GPIO11 | Touch I2C SDA | CST816D Dedicated I2C Data |
 | GPIO12 | Touch INT | CST816D Capacitive Touch Interrupt |
 | GPIO14 | Audio I2C SCL | ES8311 Codec Control I2C Clock (400kHz) |
@@ -51,6 +52,7 @@ It features an ESP32-S3 SoC with 16MB Flash and 8MB Octal PSRAM, a 1.28" circula
 
 ## Notes
 
-- **Full Firmware & UI**: Complete modular & standalone ESPHome firmware featuring LVGL 8 circular UI, LIFO 10-notification carousel, live weather, TTS announcements, and passive Bluetooth proxy is available in [pasmimmo/esphome-devices (`devices/smart-display`)](https://github.com/pasmimmo/esphome-devices/tree/main/devices/smart-display).
+- **Full Firmware & UI**: Complete modular & standalone ESPHome firmware featuring LVGL 9 circular UI, LIFO 10-notification carousel, 8-slot dynamic widget carousel, local `micro_wake_word` (`okay_nabu`) + Home Assistant `voice_assistant` pipeline, live weather, TTS announcements, and passive Bluetooth proxy is available in [pasmimmo/esphome-devices (`devices/smart-display`)](https://github.com/pasmimmo/esphome-devices/tree/main/devices/smart-display).
 - **PSRAM**: Requires 8MB Octal PSRAM configuration for LVGL display rendering and I2S audio pipelines.
+- **Full-Duplex Analog Microphone**: Full-duplex 16 kHz I2S analog microphone capture on `GPIO10` uses `es8311` with `use_microphone: false` (selecting the analog PGA path rather than a digital PDM DMIC).
 - **Audio Power Gating**: `GPIO46` is pulled HIGH during audio playback to enable the NS4168 speaker amplifier; pulling it LOW during standby saves ~20mA and eliminates speaker hiss.
