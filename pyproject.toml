@@ -24,3 +24,4 @@ ignore = ["E501", "RUF001"]
 
 [tool.pytest.ini_options]
 testpaths = [".dev-tools/tests"]
+pythonpath = [".dev-tools"]

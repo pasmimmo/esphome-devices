@@ -2,16 +2,10 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
-
-DEV_TOOLS_DIR = Path(__file__).resolve().parent.parent
-if str(DEV_TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(DEV_TOOLS_DIR))
-
-import sync_standalone  # noqa: E402
+import sync_standalone
 
 
 def _write_sample_repo(tmp_path: Path, duplicate_non_list: bool = False, extra_unmapped: bool = False) -> sync_standalone.DeviceManifest:
@@ -43,23 +37,18 @@ def _write_sample_repo(tmp_path: Path, duplicate_non_list: bool = False, extra_u
 
     manifest_path = device_dir / "device.yaml"
     manifest_path.write_text(
-        "\n".join(
-            [
-                "slug: demo",
-                'title: "Demo Device"',
-                "entrypoint: demo.yaml",
-                "standalone: demo-standalone.yaml",
-                "platform: esp32",
-                "section_groups:",
-                "  - title: null",
-                "    keys: [substitutions]",
-                '  - title: "CORE"',
-                "    keys: [esphome]",
-                '  - title: "SENSORS"',
-                "    keys: [sensor]",
-            ]
-        )
-        + "\n",
+        'slug: demo\n'
+        'title: "Demo Device"\n'
+        'entrypoint: demo.yaml\n'
+        'standalone: demo-standalone.yaml\n'
+        'platform: esp32\n'
+        'section_groups:\n'
+        '  - title: null\n'
+        '    keys: [substitutions]\n'
+        '  - title: "CORE"\n'
+        '    keys: [esphome]\n'
+        '  - title: "SENSORS"\n'
+        '    keys: [sensor]\n',
         encoding="utf-8",
     )
     return sync_standalone.load_manifest(manifest_path)

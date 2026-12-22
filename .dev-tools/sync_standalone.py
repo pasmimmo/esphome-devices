@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate or verify standalone ESPHome YAMLs from modular device configs.
 
 Reads ``devices/<slug>/device.yaml`` manifests, resolves ``!include`` package
@@ -83,7 +82,7 @@ def load_manifest(manifest_path: Path) -> DeviceManifest:
     """Load and validate a device manifest YAML file."""
     raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
-        raise ValueError(f"Invalid device manifest (expected mapping): {manifest_path}")
+        raise TypeError(f"Invalid device manifest (expected mapping): {manifest_path}")
 
     device_dir = manifest_path.parent
     slug = str(raw["slug"])
