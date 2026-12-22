@@ -113,25 +113,32 @@
         critical: false
 
 # ------------------------------------------------------------------------------
-# 6. Dynamic Device Info Widget Sync (Generic Solar Battery Example)
+# 6. Dynamic Multi-Slot Widget Sync (Slots 1-8; Generic Solar Battery Example)
 # ------------------------------------------------------------------------------
 - id: smart_display_widget_solar_sync
   alias: "Smart Display - Solar Battery Widget Sync"
-  description: "Keeps the swipe-right circular widget updated with home battery telemetry."
-  mode: queued
+  description: "Keeps slot 1 of the swipe-up widget carousel updated with home battery telemetry."
+  mode: restart
   triggers:
     - trigger: state
       entity_id:
         - sensor.solar_battery_soc
         - sensor.solar_inverter_power
+    - trigger: state
+      entity_id: light.smart_display_backlight
+      from: "unavailable"
     - trigger: homeassistant
       event: start
   conditions:
     - condition: template
       value_template: "{{ states('sensor.solar_battery_soc') not in ['unknown', 'unavailable'] }}"
+    - condition: template
+      value_template: "{{ states('light.smart_display_backlight') not in ['unknown', 'unavailable'] }}"
   actions:
     - action: esphome.smart_display_update_widget
+      continue_on_error: true
       data:
+        slot: 1
         title: "HOME BATTERY"
         value: "{{ states('sensor.solar_battery_soc') | float(0) | round(0) }}%"
         subtitle: "Grid/Load {{ states('sensor.solar_inverter_power') }} W"

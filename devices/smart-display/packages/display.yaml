@@ -68,6 +68,7 @@ light:
     on_turn_off:
       then:
         - script.stop: notification_timeout
+        - script.stop: reset_page_timeout
         - lvgl.page.show:
             id: home_page
 

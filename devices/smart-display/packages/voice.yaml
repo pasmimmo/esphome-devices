@@ -1,0 +1,176 @@
+# ==============================================================================
+# VOICE ASSISTANT, MICRO WAKE WORD & MICROPHONE MUTE
+# ==============================================================================
+# - Local Wake Word: micro_wake_word running on-device (default: okay_nabu)
+# - Voice Pipeline: Connected to Home Assistant Assist (e.g. Gemini agent)
+# - Playback: Uses speaker_media_player so TTS announcements stay unified
+# - Privacy: Mute Microphone switch stops wake word and any active session
+# ==============================================================================
+
+substitutions:
+  wake_word_model: "okay_nabu"
+  dnd_brightness: "0.15"
+
+switch:
+  - platform: template
+    id: mic_mute
+    name: "Mute Microphone"
+    icon: "mdi:microphone-off"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      then:
+        - script.stop: rearm_wake_word
+        - micro_wake_word.stop:
+        - if:
+            condition:
+              voice_assistant.is_running:
+            then:
+              - voice_assistant.stop:
+        - script.execute: update_battery_ui
+    on_turn_off:
+      then:
+        - script.execute: rearm_wake_word
+        - script.execute: update_battery_ui
+
+micro_wake_word:
+  id: mww
+  microphone: mic_hardware
+  stop_after_detection: true
+  task_stack_in_psram: true
+  models:
+    - model: ${wake_word_model}
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: mic_hardware
+  media_player: speaker_media_player
+  micro_wake_word: mww
+  use_wake_word: false
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  on_client_connected:
+    - script.execute: rearm_wake_word
+  on_client_disconnected:
+    - script.stop: rearm_wake_word
+    - micro_wake_word.stop:
+  on_listening:
+    - script.stop: voice_return_home
+    - script.stop: reset_sleep_timer
+    - script.stop: notification_timeout
+    - script.stop: reset_page_timeout
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0x00E5FF
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "LISTENING"
+        text_color: 0x00E5FF
+    - lvgl.label.update:
+        id: voice_text_label
+        text: "Listening..."
+    - lvgl.page.show:
+        id: voice_page
+        animation: FADE_IN
+        time: 120ms
+    - if:
+        condition:
+          lambda: 'return id(dnd_mode).state;'
+        then:
+          - light.turn_on:
+              id: display_backlight
+              brightness: ${dnd_brightness}
+              transition_length: 150ms
+        else:
+          - light.turn_on:
+              id: display_backlight
+              transition_length: 150ms
+  on_stt_end:
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0xB388FF
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "THINKING"
+        text_color: 0xB388FF
+    - lvgl.label.update:
+        id: voice_text_label
+        text: !lambda 'return x.empty() ? std::string("Thinking...") : x;'
+  on_intent_start:
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0xB388FF
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "THINKING"
+        text_color: 0xB388FF
+  on_tts_start:
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0x00E676
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "SPEAKING"
+        text_color: 0x00E676
+    - lvgl.label.update:
+        id: voice_text_label
+        text: !lambda 'return x.empty() ? std::string("Speaking...") : x;'
+  on_end:
+    - script.execute:
+        id: voice_return_home
+        delay_ms: 1500
+    - script.execute: rearm_wake_word
+  on_error:
+    - lambda: |-
+        ESP_LOGW("voice", "Voice assistant error (%s): %s", code.c_str(), message.c_str());
+    - lvgl.arc.update:
+        id: voice_arc
+        indicator:
+          arc_color: 0xFF5252
+    - lvgl.label.update:
+        id: voice_status_label
+        text: "ERROR"
+        text_color: 0xFF5252
+    - lvgl.label.update:
+        id: voice_text_label
+        text: !lambda 'return message.empty() ? code : message;'
+    - script.execute:
+        id: voice_return_home
+        delay_ms: 2500
+    - script.execute: rearm_wake_word
+
+script:
+  # Safely re-arms on-device wake word detection after HA connects or a session ends
+  - id: rearm_wake_word
+    mode: restart
+    then:
+      - delay: 500ms
+      - if:
+          condition:
+            and:
+              - switch.is_off: mic_mute
+              - voice_assistant.connected:
+              - not:
+                  micro_wake_word.is_running:
+          then:
+            - micro_wake_word.start:
+
+  # Returns from the voice status screen back to standby clock after a short pause
+  - id: voice_return_home
+    mode: restart
+    parameters:
+      delay_ms: int
+    then:
+      - delay: !lambda 'return delay_ms;'
+      - lvgl.page.show:
+          id: home_page
+          animation: FADE_IN
+          time: 180ms
+      - script.execute: reset_sleep_timer

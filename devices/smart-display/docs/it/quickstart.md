@@ -20,6 +20,9 @@ Trasforma il tuo **ESP32-S3 1.28" Round Display Box** in uno **Smart Display loc
 5. Assicurati che `secrets.yaml` contenga `wifi_ssid` e `wifi_password`.
 6. Collega via USB-C e clicca **Install** -> **Plug into this computer** (oppure **Wirelessly** via OTA).
 
+> [!IMPORTANT]
+> **Passaggio da build 4MB (`v2.0.x`) a `flash_size: 16MB`:** Il primo flash dopo il passaggio a 16MB va eseguito **via cavo USB-C** per aggiornare la tabella delle partizioni (~7 MB per slot OTA). Tutti gli aggiornamenti successivi tornano disponibili via OTA wireless.
+
 ### Opzione B: Installazione Modulare da Monorepo
 Copia [`secrets.yaml.example`](../../../../secrets.yaml.example) in `devices/smart-display/secrets.yaml` ed esegui:
 ```bash
@@ -40,11 +43,12 @@ data:
   critical: false
 ```
 
-Per aggiornare la pagina **Widget Dispositivo** (swipe a destra dall'orologio):
+Per aggiornare uno slot (`1..8`) del **Carosello Widget** (swipe verso l'alto dall'orologio; gli slot vuoti vengono saltati automaticamente):
 
 ```yaml
 action: esphome.smart_display_update_widget
 data:
+  slot: 1
   title: "BATTERIA CASA"
   value: "82%"
   subtitle: "Rete/Carico 420 W"
@@ -58,10 +62,12 @@ data:
 
 | Gesture | Azione |
 | :--- | :--- |
-| **Swipe Destra** (dall'orologio) | Apri pagina Widget Dispositivo dinamica (Swipe Sinistra/Su per uscire) |
-| **Swipe Giù** (dall'orologio) | Apri cronologia notifiche (coda LIFO) |
-| **Swipe Sinistra / Destra** | Sfoglia le notifiche salvate |
-| **Swipe Su** | Torna alla schermata Orologio & Meteo |
-| **Swipe Giù** (nelle notifiche) | Apri finestra di conferma per cancellare tutto |
+| **Swipe Giù** (dall'orologio) | Apri Carosello Notifiche (coda LIFO, oppure `"No notifications"` se vuota; Swipe Sinistra/Destra circolare, Swipe Su torna a Home) |
+| **Swipe Su** (dall'orologio) | Apri Carosello Widget multi-slot (slot 1–8; Swipe Sinistra/Destra circolare, Swipe Giù torna a Home) |
+| **Swipe Giù** (nelle notifiche) | Apri finestra di conferma per cancellare tutte le notifiche |
+| **Swipe Su** (assistente vocale) | Annulla la sessione vocale attiva e torna alla Home |
 | **Doppio Tap** | Accendi / spegni retroilluminazione display |
 | **Pressione Lunga (0.8s)** (sull'orologio) | Apri schermata Diagnostica Sistema (Swipe Su/Giù per uscire) |
+
+> [!NOTE]
+> Tutte le schermate secondarie tornano automaticamente all'orologio dopo **`page_return_timeout`** (`300s` / 5 min di default) senza tocco.

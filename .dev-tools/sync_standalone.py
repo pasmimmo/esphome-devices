@@ -40,6 +40,7 @@ LIST_DOMAINS = frozenset(
         "switch",
         "audio_dac",
         "i2s_audio",
+        "microphone",
         "speaker",
         "media_player",
         "display",

@@ -1,11 +1,15 @@
 # ==============================================================================
-# AUDIO PIPELINE & MEDIA PLAYER
+# AUDIO PIPELINE, MICROPHONE & MEDIA PLAYER
 # ==============================================================================
-# - Audio DAC: Everest ES8311 over dedicated I2C bus (address 0x18)
-# - I2S Digital Audio: MCLK GPIO16, BCLK GPIO9, LRCLK GPIO45, DOUT GPIO8
+# - Audio Codec: Everest ES8311 over dedicated I2C bus (address 0x18)
+# - I2S Full-Duplex (16 kHz / 16-bit):
+#     MCLK GPIO16, BCLK GPIO9, LRCLK GPIO45, DOUT GPIO8, DIN GPIO10
 # - Power Amp: Onboard amplifier enable switch on GPIO46 (dynamically managed)
 # - Media Player: Integrated with Home Assistant announcement pipeline (TTS/WAV)
 # ==============================================================================
+
+substitutions:
+  mic_gain: "36DB"
 
 # Dedicated I2C bus for the ES8311 audio codec
 i2c:
@@ -15,14 +19,18 @@ i2c:
     scan: false
     frequency: 400kHz
 
+# NOTE: On ES8311 in ESPHome, `use_microphone: false` selects the analog mic
+# PGA input path wired on this PCB (`true` enables PDM DMIC and causes silence).
 audio_dac:
   - platform: es8311
     id: es8311_dac
     i2c_id: i2c_audio
     address: 0x18
-    sample_rate: 24000
+    sample_rate: 16000
     bits_per_sample: 16bit
     use_mclk: true
+    use_microphone: false
+    mic_gain: ${mic_gain}
 
 i2s_audio:
   - id: i2s_out
@@ -32,6 +40,7 @@ i2s_audio:
     i2s_lrclk_pin:
       number: GPIO45
       ignore_strapping_warning: true
+    full_duplex: true
 
 # Amplifier enable pin:
 # Kept internal and managed dynamically by the media player to save battery and
@@ -46,6 +55,17 @@ switch:
       ignore_strapping_warning: true
     restore_mode: ALWAYS_OFF
 
+# ES8311 analog microphone captured over I2S DIN (GPIO10) at 16 kHz / 16-bit
+microphone:
+  - platform: i2s_audio
+    id: mic_hardware
+    i2s_audio_id: i2s_out
+    adc_type: external
+    i2s_din_pin: GPIO10
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+
 speaker:
   - platform: i2s_audio
     id: speaker_hardware
@@ -53,7 +73,7 @@ speaker:
     i2s_dout_pin: GPIO8
     dac_type: external
     audio_dac: es8311_dac
-    sample_rate: 24000
+    sample_rate: 16000
     bits_per_sample: 16bit
     channel: mono
     buffer_duration: 50ms
@@ -73,14 +93,17 @@ media_player:
     announcement_pipeline:
       speaker: speaker_hardware
       format: WAV
-      sample_rate: 24000
+      sample_rate: 16000
       num_channels: 1
 
-    # Dynamic power gating: enables amplifier only during active playback when DND is off
+    # Dynamic power gating: enables amplifier during playback when DND is off,
+    # or during an active user-initiated voice assistant session.
     on_announcement:
       - if:
           condition:
-            lambda: 'return !id(dnd_mode).state;'
+            or:
+              - lambda: 'return !id(dnd_mode).state;'
+              - voice_assistant.is_running:
           then:
             - switch.turn_on: audio_amp
     on_play:

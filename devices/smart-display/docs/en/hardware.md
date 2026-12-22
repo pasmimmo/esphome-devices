@@ -26,7 +26,7 @@ flowchart LR
     Display["Round LCD (GC9A01A)<br>SPI: GPIO2, 4, 5, 38, 47"]
     Backlight["Backlight PWM<br>LEDC: GPIO42 (1kHz)"]
     Touch["Touchscreen (CST816D)<br>I2C: GPIO7, 11 - INT: GPIO12 - RST: GPIO6"]
-    Audio["Audio & Speaker (ES8311)<br>I2C: GPIO14, 15 - I2S: GPIO8, 9, 16, 45 - Amp: GPIO46"]
+    Audio["Audio & Mic (ES8311)<br>I2C: GPIO14, 15 - I2S: GPIO8, 9, 10, 16, 45 - Amp: GPIO46"]
     Power["Battery & USB-C<br>ADC: GPIO1 - VBUS: GPIO41"]
 
     ESP --> Display
@@ -38,7 +38,7 @@ flowchart LR
 
 ---
 
-## 3. Verified 19-GPIO Pinout Table
+## 3. Verified 20-GPIO Pinout Table
 
 > [!WARNING]
 > **Board Revisions Notice:** Some AliExpress revisions or clones route peripherals differently. The pinout below is verified on the **SP-ESP32-S3-1.28-BOX** and matches `packages/display.yaml`, `packages/audio.yaml`, and `packages/sensors.yaml`.
@@ -53,6 +53,7 @@ flowchart LR
 | **GPIO7** | I2C SCL (Touch) | Touchscreen (`CST816D`) | Dedicated Touch I2C clock (`400kHz`) |
 | **GPIO8** | I2S DOUT | Audio Speaker | Serial audio data to speaker/DAC |
 | **GPIO9** | I2S BCLK | Audio Codec (`ES8311`) | Bit clock |
+| **GPIO10** | I2S DIN | Audio Microphone (`ES8311`) | Serial audio input from ES8311 analog mic ADC (`16 kHz`) |
 | **GPIO11** | I2C SDA (Touch) | Touchscreen (`CST816D`) | Dedicated Touch I2C data |
 | **GPIO12** | Touch INT | Touchscreen (`CST816D`) | Capacitive touch interrupt |
 | **GPIO14** | I2C SCL (Audio) | Audio Codec (`ES8311`) | Dedicated Audio I2C clock (`400kHz`) |

@@ -3,7 +3,6 @@
 # ==============================================================================
 # Modern Home Assistant 2026.12+ YAML syntax (triggers/conditions/actions)
 # using built-in Home Assistant notifications (mobile push & persistent alerts).
-# For optional Smart Display integrations, see `examples/better-together/`.
 #
 # How to import:
 #   - `/config/automations.yaml`: append any `- id: ...` block below.

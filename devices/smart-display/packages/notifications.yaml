@@ -5,13 +5,16 @@
 #     - esphome.<device_name>_send_notification
 #     - esphome.<device_name>_clear_notifications
 #     - esphome.<device_name>_update_widget
+#     - esphome.<device_name>_clear_widgets
 # - Notification Storage: In-memory LIFO queue holding up to 10 recent items
 # - Notification Parameters:
 #     - message: notification text string (auto-wrapping)
 #     - timeout: auto-dismiss duration in seconds (0 = persistent until swipe)
 #     - critical: true highlights in coral red and wakes screen even during DND
+# - Widget Storage: 8 independent in-memory slots (1..8) browsable as a carousel
 # - Widget Parameters:
-#     - title: uppercase header label (defaults to "DEVICE INFO" when empty)
+#     - slot: 1..8 target widget slot (auto-clamped)
+#     - title: uppercase header label (defaults to "WIDGET <slot>" when empty)
 #     - value: primary centered metric readout (defaults to "--" when empty)
 #     - subtitle: secondary descriptive text below the main value
 #     - percent: 0..100 fills the circular gauge arc (-1 dims/clears arc)
@@ -20,6 +23,7 @@
 
 substitutions:
   dnd_brightness: "0.15"
+  empty_notifications_text: "No notifications"
 
 globals:
   - id: notif_texts
@@ -35,28 +39,32 @@ globals:
     restore_value: no
     initial_value: "0"
 
-  - id: widget_title
-    type: std::string
+  - id: widget_active
+    type: std::vector<uint8_t>
     restore_value: no
-    initial_value: '"DEVICE INFO"'
 
-  - id: widget_value
-    type: std::string
+  - id: widget_titles
+    type: std::vector<std::string>
     restore_value: no
-    initial_value: '"--"'
 
-  - id: widget_subtitle
-    type: std::string
+  - id: widget_values
+    type: std::vector<std::string>
     restore_value: no
-    initial_value: '"Waiting for HA"'
 
-  - id: widget_percent
+  - id: widget_subtitles
+    type: std::vector<std::string>
+    restore_value: no
+
+  - id: widget_percents
+    type: std::vector<int>
+    restore_value: no
+
+  - id: widget_alerts
+    type: std::vector<uint8_t>
+    restore_value: no
+
+  - id: current_widget_slot
     type: int
-    restore_value: no
-    initial_value: "-1"
-
-  - id: widget_alert
-    type: uint8_t
     restore_value: no
     initial_value: "0"
 
@@ -105,6 +113,7 @@ api:
               lambda: 'return !id(dnd_mode).state || critical;'
             then:
               - script.stop: notification_timeout
+              - script.stop: reset_page_timeout
               - script.execute: show_notification_transition
               - if:
                   condition:
@@ -135,6 +144,7 @@ api:
             id(current_notif_idx) = 0;
             ESP_LOGI("notify", "Notification queue cleared via Home Assistant action");
         - script.stop: notification_timeout
+        - script.stop: reset_page_timeout
         - script.execute: update_notification_ui
         - script.execute: update_badge_ui
         - lvgl.page.show:
@@ -144,6 +154,7 @@ api:
 
     - action: update_widget
       variables:
+        slot: int
         title: string
         value: string
         subtitle: string
@@ -151,26 +162,74 @@ api:
         alert: bool
       then:
         - lambda: |-
-            id(widget_title) = title.empty() ? std::string("DEVICE INFO") : std::string(title.c_str());
-            id(widget_value) = value.empty() ? std::string("--") : std::string(value.c_str());
-            id(widget_subtitle) = std::string(subtitle.c_str());
-            if (percent < 0) {
-              id(widget_percent) = -1;
-            } else if (percent > 100) {
-              id(widget_percent) = 100;
-            } else {
-              id(widget_percent) = percent;
+            if (id(widget_active).size() < 8) {
+              id(widget_active).assign(8, 0);
+              id(widget_titles).assign(8, "DEVICE INFO");
+              id(widget_values).assign(8, "--");
+              id(widget_subtitles).assign(8, "Waiting for HA");
+              id(widget_percents).assign(8, -1);
+              id(widget_alerts).assign(8, 0);
             }
-            id(widget_alert) = alert ? 1 : 0;
+
+            int s = slot;
+            if (s < 1) s = 1;
+            if (s > 8) s = 8;
+            const int idx = s - 1;
+
+            bool had_any = false;
+            for (int i = 0; i < 8; i++) {
+              if (id(widget_active)[i] != 0) {
+                had_any = true;
+                break;
+              }
+            }
+            if (!had_any) {
+              id(current_widget_slot) = idx;
+            }
+
+            id(widget_active)[idx] = 1;
+            if (title.empty()) {
+              char tbuf[16];
+              snprintf(tbuf, sizeof(tbuf), "WIDGET %d", s);
+              id(widget_titles)[idx] = std::string(tbuf);
+            } else {
+              id(widget_titles)[idx] = std::string(title.c_str());
+            }
+            id(widget_values)[idx] = value.empty() ? std::string("--") : std::string(value.c_str());
+            id(widget_subtitles)[idx] = std::string(subtitle.c_str());
+            if (percent < 0) {
+              id(widget_percents)[idx] = -1;
+            } else if (percent > 100) {
+              id(widget_percents)[idx] = 100;
+            } else {
+              id(widget_percents)[idx] = percent;
+            }
+            id(widget_alerts)[idx] = alert ? 1 : 0;
 
             ESP_LOGI(
               "widget",
-              "Widget updated: title=%s value=%s percent=%d alert=%s",
-              id(widget_title).c_str(),
-              id(widget_value).c_str(),
-              id(widget_percent),
+              "Widget slot %d updated: title=%s value=%s percent=%d alert=%s",
+              s,
+              id(widget_titles)[idx].c_str(),
+              id(widget_values)[idx].c_str(),
+              id(widget_percents)[idx],
               alert ? "true" : "false"
             );
+        - script.execute: update_widget_ui
+
+    - action: clear_widgets
+      then:
+        - lambda: |-
+            id(widget_active).assign(8, 0);
+            id(widget_titles).assign(8, "DEVICE INFO");
+            id(widget_values).assign(8, "--");
+            id(widget_subtitles).assign(8, "Waiting for HA");
+            id(widget_percents).assign(8, -1);
+            id(widget_alerts).assign(8, 0);
+            id(current_widget_slot) = 0;
+            id(last_widget_percent) = -2;
+            id(last_widget_alert) = -1;
+            ESP_LOGI("widget", "All widget slots cleared via Home Assistant action");
         - script.execute: update_widget_ui
 
 script:
@@ -184,7 +243,7 @@ script:
           then:
             - lvgl.label.update:
                 id: notif_text_label
-                text: "No notifications"
+                text: "${empty_notifications_text}"
                 text_color: 0xFFFFFF
             - lvgl.label.update:
                 id: notif_counter_label

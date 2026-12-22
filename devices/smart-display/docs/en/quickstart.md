@@ -34,6 +34,9 @@ flowchart LR
 5. Ensure `secrets.yaml` contains `wifi_ssid` and `wifi_password`.
 6. Connect via USB-C and click **Install** -> **Plug into this computer** (or **Wirelessly** for OTA).
 
+> [!IMPORTANT]
+> **Upgrading from a 4MB build (`v2.0.x` / earlier betas) to `flash_size: 16MB`:** The very first flash must be performed over **USB-C** to write the 16MB partition table (~7 MB OTA slots). Subsequent updates can be installed wirelessly via OTA.
+
 #### Option B: Modular Packages (Local CLI / Git)
 Create `devices/smart-display/secrets.yaml` from [`secrets.yaml.example`](../../../../secrets.yaml.example) and run:
 ```bash
@@ -54,11 +57,12 @@ data:
   critical: false
 ```
 
-To populate the swipe-right **Device Info Widget** page:
+To populate a slot (`1..8`) of the swipe-up **Widget Carousel** (unused slots are skipped automatically):
 
 ```yaml
 action: esphome.smart_display_update_widget
 data:
+  slot: 1
   title: "HOME BATTERY"
   value: "82%"
   subtitle: "Grid/Load 420 W"
@@ -75,10 +79,12 @@ data:
 
 | Gesture | Action |
 | :--- | :--- |
-| **Swipe Right** (from clock) | Open Dynamic Device Info Widget (swipe Left/Up to return) |
-| **Swipe Down** (from clock) | Open Notification History (LIFO queue) |
-| **Swipe Left / Right** | Browse previous / next notification |
-| **Swipe Up** | Return to Clock & Weather Home page |
+| **Swipe Down** (from clock) | Open Notification Carousel (LIFO queue, or `"No notifications"` if empty; circular Swipe Left/Right, Swipe Up returns) |
+| **Swipe Up** (from clock) | Open Multi-Slot Widget Carousel (slots 1–8; circular Swipe Left/Right, Swipe Down returns) |
 | **Swipe Down** (in notifications) | Open confirmation modal to clear all notifications |
+| **Swipe Up** (in voice assistant) | Cancel active voice session and return to Standby Clock |
 | **Double Tap** | Toggle display backlight On / Off |
 | **Long Press (0.8s)** (on clock) | Open System Diagnostics screen (swipe Up/Down to exit) |
+
+> [!NOTE]
+> Secondary pages automatically return to the Standby Clock after **`page_return_timeout`** (`300s` / 5 min default) of touch inactivity.
