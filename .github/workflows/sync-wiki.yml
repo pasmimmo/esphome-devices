@@ -1,0 +1,65 @@
+name: Sync GitHub Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "docs/**"
+      - "devices/**/*.md"
+      - ".dev-tools/build_wiki.py"
+      - ".github/workflows/sync-wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-wiki
+  cancel-in-progress: false
+
+jobs:
+  sync-wiki:
+    name: Build & Push Wiki
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build Wiki pages
+        run: python .dev-tools/build_wiki.py --output "${{ runner.temp }}/wiki-build" --repo "${{ github.repository }}" --branch main
+
+      - name: Publish to GitHub Wiki
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WIKI_SRC: ${{ runner.temp }}/wiki-build
+        run: |
+          set -euo pipefail
+          WIKI_DIR="${RUNNER_TEMP}/wiki-repo"
+          WIKI_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+
+          if ! git clone "${WIKI_URL}" "${WIKI_DIR}"; then
+            echo "::error::Could not clone ${GITHUB_REPOSITORY}.wiki.git. Create the initial page once at https://github.com/${GITHUB_REPOSITORY}/wiki and re-run this workflow."
+            exit 1
+          fi
+
+          find "${WIKI_DIR}" -maxdepth 1 -type f -name "*.md" -delete
+          cp "${WIKI_SRC}"/*.md "${WIKI_DIR}/"
+
+          cd "${WIKI_DIR}"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Wiki is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "docs(wiki): sync from ${GITHUB_SHA::7}"
+          git push origin HEAD

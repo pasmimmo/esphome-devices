@@ -1,6 +1,6 @@
 # Monorepo ESPHome Devices
 
-> **[English](../../README.md)** | **Italiano**
+> **[English](../../README.md)** | **Italiano** | **[Wiki](https://github.com/pasmimmo/esphome-devices/wiki)**
 
 Monorepo unificata **ESPHome** contenente firmware modulari e standalone per dispositivi smart home integrati con **Home Assistant**, con pacchetti condivisi per rete e diagnostica, generazione automatica dei file standalone, ADR ingegneristici e documentazione bilingue (EN + IT).
 

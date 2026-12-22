@@ -1,6 +1,6 @@
 # ESPHome Devices Monorepo
 
-> **[Versione Italiana](docs/it/readme.md)** | **English**
+> **[Versione Italiana](docs/it/readme.md)** | **English** | **[Wiki](https://github.com/pasmimmo/esphome-devices/wiki)**
 
 [![ESPHome Monorepo CI](https://github.com/pasmimmo/esphome-devices/actions/workflows/ci.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/ci.yml)
 [![Super-Linter](https://github.com/pasmimmo/esphome-devices/actions/workflows/super-linter.yml/badge.svg)](https://github.com/pasmimmo/esphome-devices/actions/workflows/super-linter.yml)
