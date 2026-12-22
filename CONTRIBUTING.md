@@ -4,9 +4,17 @@ Thank you for contributing to the **esphome-devices** monorepo!
 
 ---
 
-## 1. Branching & Pull Request Workflow
+## 1. Reporting Issues, Feature Requests & Security
 
-* Work on `develop` (or feature branches branched from `develop`), targeting Pull Requests to `develop` or `main` as appropriate.
+* **Report a bug:** Use the [Bug Report form](.github/ISSUE_TEMPLATE/bug_report.yml) and attach ESPHome serial/OTA logs (redacting Wi-Fi passwords or API keys).
+* **Suggest a feature or new device:** Use the [Feature Request form](.github/ISSUE_TEMPLATE/feature_request.yml).
+* **Report a security vulnerability:** Do **not** open a public issue; follow the [Security Policy](.github/SECURITY.md).
+
+---
+
+## 2. Branching & Pull Request Workflow
+
+* Work on `develop` (or feature branches branched from `develop`), targeting Pull Requests to `develop` or `main` using the [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md).
 * Follow [Conventional Commits](https://www.conventionalcommits.org/) with a scope matching the affected area:
   * `feat(pellet-level): ...`
   * `fix(smart-display): ...`
@@ -16,7 +24,7 @@ Thank you for contributing to the **esphome-devices** monorepo!
 
 ---
 
-## 2. Single Source of Truth (Modular vs Standalone YAML)
+## 3. Single Source of Truth (Modular vs Standalone YAML)
 
 Every device provides both:
 1. **Modular configuration** (`devices/<slug>/<slug>.yaml` + `packages/` + `common/packages/`)
@@ -30,7 +38,7 @@ Every device provides both:
 
 ---
 
-## 3. Naming & Language Standards
+## 4. Naming & Language Standards
 
 * Use **`kebab-case`** for directories, device slugs, YAML filenames, docs, blueprints, and assets.
 * Use **`snake_case`** for Python files and YAML internal identifiers (`id:`, `substitutions:` keys).
@@ -39,7 +47,7 @@ Every device provides both:
 
 ---
 
-## 4. Mandatory Local Verification
+## 5. Mandatory Local Verification
 
 Run `.dev-tools/check.ps1` before opening a Pull Request (see [`docs/en/development.md`](docs/en/development.md)):
 
